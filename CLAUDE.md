@@ -1,0 +1,52 @@
+# Notes for Claude
+
+Context for working on this repository. The user-facing documentation is in `README.md` and `docs/user-guide.md`; what is known about the controller's protocol is in `docs/protocol-notes.md`. Read those before changing behaviour.
+
+## What this is
+
+A single-file, dependency-free browser editor (`LCXL3.html`) for Novation Launch Control XL 3 custom modes, used with an Akai MPC Live III. The owner runs it in Chrome on a Chromebook (default window about 1200 px wide) and on a Linux PC.
+
+## Working on the code
+
+- Edit `src/editor.html`. Never edit `LCXL3.html` by hand: it is built.
+- Build: `node tools/build.mjs`. Every build stamps the version shown next to the title (`version YYYY-MM-DD HH:MM`); the owner uses it to check which copy they have.
+- Test: `node --test` (Node 18+, no packages). Commit `src/editor.html` and the rebuilt `LCXL3.html` together.
+- The code between `/*CORE-START*/` and `/*CORE-END*/` must stay free of the page (`document`, `window`), so the tests and the build can run it under Node.
+- No frameworks, no npm packages, no external scripts. The only external resource is the Google Fonts stylesheet, with system fonts as fallback.
+- Check the layout at 1200 px wide: the controller area must not scroll sideways.
+
+## Testing without the controller
+
+There is no hardware here. To test the MIDI side, open `LCXL3.html` in headless Chrome and replace `navigator.requestMIDIAccess` before clicking Connect with a fake that:
+
+- offers a main port and a DAW port (for example "LCXL3 1 MIDI" and "LCXL3 1 DAW");
+- answers a read (`… 40 <half> <slot> F7`) with that half, command byte `10`;
+- acknowledges a write (`… 45 <half> <slot> …`) with `… 15 <half> …`, but only for the active slot;
+- tracks the active mode from `B6 1E <v>` on the DAW port and answers `B7 1E 00` with `B6 1E <active>`.
+
+Real behaviour can still differ: say so, and ask the owner to try it on the hardware.
+
+## Third-party content
+
+The owner has a personal MPC example set (from a third-party "MidiMap Files" download, licence unknown) and MPC projects. They must never be committed. Keep them in `example/` (ignored by git) and embed them only in a personal build:
+
+```sh
+node tools/build.mjs --example example/syx --project example/project.xpj --out my-LCXL3.html
+```
+
+## Conventions the owner has asked for
+
+- Say "mode", not "page" (the controller's Page buttons are the exception).
+- Control captions read `CC13·CH01`: no spaces, two-digit numbers.
+- A set always has exactly 15 modes plus a read-only "Mode 16 [Default]". There is "Clear mode", no "Remove".
+- Anything that replaces the whole set asks for confirmation first, with Cancel as the default.
+- Icon-only buttons get a hover text (`title`) and an `aria-label`.
+- Every change to the editor also updates `docs/user-guide.md` and `README.md` where they describe it, and `CHANGELOG.md`.
+
+## Known facts and open ideas
+
+- Writes are only accepted for the controller's active slot; the editor switches slots before writing.
+- A mode's Output Port (USB / DIN 1 / DIN 2 / All) is not in the mode data and cannot be set from the editor.
+- The MPC does not send changed values back out over MIDI. "Send project values" pushes the values saved in an `.xpj` instead.
+- Parked: editing MPC MIDI Learn assignments in the `.xpj` (only worth it for bulk changes such as keeping CC changes in step, copying pad assignments, or repairs).
+- Before making the repository public: create a 1.0.0 release with `LCXL3.html` attached.
