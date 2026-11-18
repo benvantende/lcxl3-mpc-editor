@@ -1,10 +1,19 @@
 # LCXL3 Mode Editor
 
-A browser-based editor for the custom modes of the **Novation Launch Control XL 3**, built for using the controller with an **Akai MPC** (tested with an MPC Live III).
+A browser-based editor for the custom modes of the **Novation Launch Control XL 3**, made for playing an **Akai MPC** with it (tested with an MPC Live III).
 
-It is one HTML file. There is nothing to install: open `LCXL3.html` in a Chromium-based browser, connect the controller over USB and edit.
+It is a single HTML file: there is nothing to install. Open `LCXL3.html` in Chrome or Edge, plug in the controller and start editing.
 
-![The editor with 15 empty modes](docs/screenshot.png)
+![The editor with an MPC project opened](docs/images/07-mpc-project.png)
+
+## Quick start
+
+1. Download [`LCXL3.html`](LCXL3.html) and open it in **Chrome** or **Edge** (or Chrome on a Chromebook).
+2. Plug in the controller with a USB cable that carries data, click **Connect** and allow MIDI.
+3. Click **Read all 15 slots**, then **Save all modes** to keep a backup.
+4. Click a control, change it on the right, and click **Send this mode**.
+
+**New to this? Read the [step-by-step user guide](docs/user-guide.md).** It covers everything from downloading the file to using the controller with an MPC, with screenshots and a troubleshooting section.
 
 ## What it does
 
@@ -25,14 +34,9 @@ It is one HTML file. There is nothing to install: open `LCXL3.html` in a Chromiu
 
 Editing and saving files works without a controller.
 
-## Getting started
+## Opening the editor
 
-1. Download `LCXL3.html` and open it in Chrome or Edge.
-2. Click **Connect** and allow MIDI access.
-3. Click **Read all 15 slots** to load what is on the controller.
-4. Click a control, change it in the panel on the right, then **Send this mode**.
-
-If the browser refuses MIDI for a page opened as a file, serve the folder instead:
+Opening `LCXL3.html` straight from your Downloads folder usually works. If the browser refuses MIDI for a page opened as a file, serve the folder instead:
 
 ```sh
 python3 -m http.server 8000

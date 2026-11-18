@@ -1,0 +1,217 @@
+# User guide
+
+This guide takes you from nothing to a working setup, one step at a time. No technical knowledge is needed. Each part ends with what you should see, so you know it worked before going on.
+
+**Contents**
+
+1. [What you need](#1-what-you-need)
+2. [Get the editor](#2-get-the-editor)
+3. [Connect the controller](#3-connect-the-controller)
+4. [Load what is on the controller](#4-load-what-is-on-the-controller)
+5. [Find your way around](#5-find-your-way-around)
+6. [Change a control and send it](#6-change-a-control-and-send-it)
+7. [Save and open sets of modes](#7-save-and-open-sets-of-modes)
+8. [Use it with an Akai MPC](#8-use-it-with-an-akai-mpc)
+9. [Follow mode and Mode 16](#9-follow-mode-and-mode-16)
+10. [Troubleshooting](#10-troubleshooting)
+11. [Words used in this guide](#11-words-used-in-this-guide)
+
+---
+
+## 1. What you need
+
+- **A Novation Launch Control XL 3.**
+- **A USB cable that carries data.** The cable that came with the controller works. Some phone charging cables only carry power: the controller lights up, but the computer never sees it.
+- **A computer with Chrome or Edge**, or a Chromebook. Windows, macOS, Linux and ChromeOS all work. Safari and Firefox do not, because they can't talk to MIDI devices the way the editor needs.
+- **Optional: an Akai MPC**, if you want to see what each control does in your MPC project ([part 8](#8-use-it-with-an-akai-mpc)).
+
+You do not need to install anything.
+
+## 2. Get the editor
+
+The whole editor is one file: `LCXL3.html`.
+
+1. On the repository's page on GitHub, click **`LCXL3.html`** in the file list.
+2. Click the **download** button (the arrow pointing down, top right of the file view). The file lands in your Downloads folder.
+3. Open it in **Chrome or Edge**:
+   - **Windows or macOS:** right-click the file, choose **Open with**, then Chrome or Edge.
+   - **Chromebook:** open the **Files** app, go to **Downloads**, and double-click the file.
+   - **Any computer:** you can also drag the file onto an open Chrome window.
+
+**You should see** the editor with 15 modes named "Mode 1" to "Mode 15" on the left and a drawing of the controller in the middle. The orange bar near the top says "Started with 15 empty modes".
+
+![The editor when opened for the first time](images/01-first-open.png)
+
+The small grey text next to the title, such as `version 2026-11-18 14:45`, tells you which version you have. When you download a newer version, check that this changes.
+
+## 3. Connect the controller
+
+1. **Close Novation Components** if it is open in another tab. Only one program at a time can talk to the controller.
+2. Plug the controller into the computer with the USB cable. Its screen and lights come on.
+3. In the editor, click **Connect** (top left, in the "Controller" row).
+4. The browser asks whether the page may use your MIDI devices. Click **Allow**.
+
+**You should see** a green dot and **Connected**, and three menus labelled **MIDI in**, **MIDI out** and **Mode switch**. The buttons in the row below become clickable.
+
+![The controller row after connecting](images/02-connected.png)
+
+The three menus are picked for you, and you normally never touch them. Hover over a label to see what it is for. If they show only "Midi Through", the computer does not see the controller: see [Troubleshooting](#10-troubleshooting).
+
+## 4. Load what is on the controller
+
+The controller holds 15 modes of its own. Before changing anything, load them into the editor and keep a copy.
+
+1. Click **Read all 15 slots**. The orange bar counts through the slots; this takes a few seconds.
+2. Click **Save all modes (.zip)** (top right). Your browser saves a file such as `LCXL3 modes 2026-11-18 15.02.11.zip`.
+
+**You should see** "All 15 modes loaded from the controller." and the mode names from your controller in the list on the left.
+
+![After reading all 15 slots](images/03-read-all.png)
+
+Keep that zip somewhere safe. It is your backup: whatever you do later, you can open it again and send it back (see [part 7](#7-save-and-open-sets-of-modes)).
+
+## 5. Find your way around
+
+- **Mode Select (left):** the 15 modes. Click one to show it. A small orange dot means it has changes that are not saved yet.
+- **The controller (middle):** the 24 knobs, 8 faders and 16 buttons of the selected mode. Under each control:
+  - its **label**, the text the controller shows on its screen;
+  - what it sends, such as **CC13·CH01**: control change number 13 on MIDI channel 1.
+- **The side panel (right):** the details of the control you clicked, where you change it.
+- **The orange bar:** tells you what just happened. Red means something went wrong, with what to do about it.
+- **Above the controller:** the mode's name, and buttons to change the whole mode. Hover over each for its name:
+  - **Move to channel:** puts every control in this mode on one MIDI channel.
+  - **↺ Revert mode:** undoes all changes to this mode since it was opened or read.
+  - **↑ ↓ Move mode up / down:** swaps it with the mode above or below.
+  - **⊘ Clear mode:** resets every control to a plain CC with no label. Revert undoes it.
+
+## 6. Change a control and send it
+
+Changes in the editor stay in the editor until you send them. You can try things freely.
+
+1. Click a mode on the left, then click a knob, fader or button in the drawing.
+2. In the side panel, change what you want:
+   - **Label on the controller display:** the name shown on the controller's screen.
+   - **Message:** usually **CC**. Choose **Off** for a control that should send nothing.
+   - **CC number** and **MIDI channel:** what the control sends. These must match what the receiving device (for example your MPC) has learned.
+   - **Minimum value / Maximum value:** the range it sends, normally 0 to 127.
+   - **Button behaviour** (buttons only): **Momentary** sends "on" while held, **Toggle** switches on and off with each press.
+   - **LED colour:** click a colour swatch.
+3. Click **Send this mode to slot N**, and confirm in the dialog.
+
+![Changing a knob's label](images/04-edit-control.png)
+
+![The dialog before sending](images/05-send-dialog.png)
+
+**You should see** "Slot N written and read back correctly." The controller may briefly switch to that mode while it is being written; this is normal.
+
+![The message after a successful send](images/06-sent.png)
+
+**Made a mistake?** Click **Undo last send**: the slot gets back exactly what it had before. This still works after closing the editor, until your next send. **Save replaced modes** saves that previous version as a zip, if you want to keep it.
+
+To send all 15 modes at once, use **Send all modes**. The controller steps through its modes while they are written, then returns to the mode you were on.
+
+## 7. Save and open sets of modes
+
+- **Save this mode (.syx):** saves the selected mode as one file.
+- **Save all modes (.zip):** saves all 15, with the date and time in the file name.
+- **Open modes (.syx or .zip):** opens files you saved before. You can also drag files onto the editor. A dialog asks where they go:
+  - one file replaces the mode you have selected;
+  - several files replace that many modes, starting at the selected one;
+  - **Replace all modes** replaces the whole set.
+
+  Nothing is sent to the controller until you send it.
+- **New empty set** (under the mode list): starts over with 15 empty modes. It asks first.
+
+The editor remembers your modes between visits, in this browser on this computer. It is a convenience, not a backup: clearing the browser's data removes it. Use **Save all modes** for anything you want to keep.
+
+## 8. Use it with an Akai MPC
+
+This part is optional. It explains how to play the MPC with the controller, and how the editor shows what each control does there.
+
+### 8.1 Connect the controller to the MPC
+
+The controller's USB goes to your computer (for the editor and its power). The MIDI signal goes to the MPC over a **5-pin MIDI cable**:
+
+1. Connect the controller's **MIDI Out** socket to one of the MPC's **MIDI In** sockets. Use **MIDI Out**, not **Out 2/Thru**.
+2. **Tell each mode to send over the cable.** This setting lives on the controller itself and the editor can't change it:
+   1. Switch the controller to the mode.
+   2. Hold **Shift** and press **Mode**.
+   3. Press **Page ▲▼** until you see **Output Port**.
+   4. Press **Track ◀▶** until it says **All**.
+   5. Press **Mode** to leave.
+
+   Repeat this for every mode you want to use with the MPC.
+3. On the MPC, check in its MIDI preferences that the MIDI input you used is switched on.
+
+On the MPC, the controller shows up as "MIDI In A" (or B), not by name: a MIDI cable carries no device names. To check that it works, open **MIDI Learn** on the MPC, switch Learn on and move a control on the controller: the MPC should react.
+
+### 8.2 Teach the MPC what each control does
+
+The MPC decides what a control does through **MIDI Learn**. You do this on the MPC: select a parameter, switch Learn on, move the control. The editor does not change this.
+
+### 8.3 See your MPC project in the editor
+
+The editor can read an MPC project and show, for each control, what it drives and the value saved in the project.
+
+1. **Get the project file to your computer.** On the MPC, save the project. Then either:
+   - connect the MPC to the computer with USB-C and enter **Controller mode**; its drives appear on the computer; or
+   - save the project to a USB stick or SD card and move that to the computer.
+
+   You only need the file ending in **`.xpj`**, not the folder next to it.
+2. In the editor, click **Open MPC project (.xpj)** and choose the file.
+
+**You should see** "Loaded N assigned CCs from …", and under each assigned control an orange **MPC** value. Click a control: the side panel lists what it drives in the MPC, with the value in plain terms (volume in dB, pan as left or right).
+
+![An MPC project opened in the editor](images/07-mpc-project.png)
+
+The editor only reads the project; it never changes it.
+
+### 8.4 Start a session with matching values
+
+The controller remembers its own values per mode, which may not match your MPC project. To line them up:
+
+1. Open the MPC project (8.3) and connect the controller (part 3).
+2. Click **Send project values**. All knob and button values from the project are sent to the controller.
+3. **Faders** can't be moved for you. Each fader has a mark at the position the project holds. Move the fader until its mark turns **green**, or until it shows **✓**.
+
+The MPC does not send its values back out, so if you change something on the MPC's own screen, the controller won't follow. Do step 2 again after loading a different project.
+
+## 9. Follow mode and Mode 16
+
+- **Follow mode** (checkbox in the Controller row): when ticked, clicking a mode in the editor switches the controller to it, and switching modes on the controller selects the same mode in the editor. Untick it to look through modes in the editor without the controller changing, for example while you're playing.
+- **Mode 16 [Default]** is the controller's built-in mode. It can't be read, edited or cleared. The editor shows its layout from Novation's user guide (CC 13–52 on channel 16), greyed out, for reference.
+
+![Mode 16, shown read-only](images/08-mode16.png)
+
+## 10. Troubleshooting
+
+| What you see | What to do |
+|---|---|
+| The menus after **Connect** only show "Midi Through" | The computer doesn't see the controller. Try another USB cable (it may be charge-only), connect directly instead of through a hub, and close Novation Components. Then click **Rescan**. |
+| "This browser cannot talk to MIDI devices" | Use Chrome or Edge. |
+| "MIDI access was refused" | You clicked Block, or the browser doesn't allow MIDI for a file. Click the icon at the left of the address bar and allow MIDI, then reload. If that doesn't help, see [serving from your computer](#serving-the-editor-from-your-computer). |
+| "The controller did not answer" | Close Novation Components and anything else using the controller, unplug and replug it, click **Rescan**, and try again. |
+| "Read-back differs" after sending | The controller took the mode but it doesn't fully match. Read that slot again (**Read one slot**) and compare. |
+| The MPC doesn't react over the MIDI cable | Check the cable goes from **MIDI Out** (not Out 2/Thru) to an MPC **MIDI In**, and set the mode's **Output Port** to **All** on the controller ([8.1](#81-connect-the-controller-to-the-mpc)). |
+| My changes are gone after opening the editor on another computer | The editor remembers your modes per browser and computer. Save a zip on one and open it on the other. |
+| Both port menus show the same name, such as "LCXL3 1 LCXL3 1 MIDI In" | Normal on ChromeOS and Linux: both directions of a port share one name. |
+
+### Serving the editor from your computer
+
+Some browsers don't allow MIDI for a page opened straight from a file. Serving it from your own computer solves that. With Python installed, open a terminal in the folder that holds `LCXL3.html` and run:
+
+```sh
+python3 -m http.server 8000
+```
+
+Then open `http://localhost:8000/LCXL3.html` in Chrome. Close the terminal to stop it.
+
+## 11. Words used in this guide
+
+- **Mode** (or custom mode): one complete layout of what every knob, fader and button sends. The controller holds 15 of your own, plus Mode 16.
+- **Slot:** one of the 15 places on the controller where a mode is stored.
+- **CC** (control change): the most common MIDI message for knobs and faders. Each has a number from 0 to 127.
+- **MIDI channel:** 1 to 16. The sender and the receiver must agree on it.
+- **MIDI Learn:** how the MPC links an incoming CC to one of its parameters.
+- **`.syx` file:** one mode, saved as a file.
+- **`.xpj` file:** an MPC project.
