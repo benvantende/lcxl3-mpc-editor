@@ -1,0 +1,12 @@
+# Personal example sets and MPC projects (third-party content, keep local)
+example/
+*.xpj
+my-*.html
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+node_modules/

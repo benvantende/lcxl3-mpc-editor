@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LCXL3 Mode Editor</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  /* Layout: page list left, controller surface centre, inspector right. One dark hardware world. */
+  color-scheme: dark;
+  --bg:#15171a; --panel:#1e2125; --surface:#26292e; --line:#383c43;
+  --ink:#e9eaec; --muted:#9a9fa8; --accent:#ffb000; --warn:#ff7a59; --ok:#6fd39a;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 var(--sans)}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 11px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--muted)}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a1300;font-weight:600}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header,.bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:16px;font-weight:600;margin:0 12px 0 0;letter-spacing:.02em}
+.sp{flex:1}
+.build{font:11px var(--mono);color:var(--muted);margin-right:8px}
+.bar{background:#191b1f;padding:8px 16px}
+.bar .t{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600;margin-right:4px}
+.bar select{background:#0d0e10;border:1px solid var(--line);border-radius:5px;padding:5px 6px;max-width:190px}
+.bar .pl{margin-left:6px}
+.bar .brk{flex-basis:100%;height:0}
+.bar label{font-size:12.5px;color:var(--muted);display:flex;gap:5px;align-items:center}
+.dot{width:9px;height:9px;border-radius:50%;background:#555;display:inline-block}
+.dot.on{background:var(--ok);box-shadow:0 0 6px var(--ok)}
+#status{padding:8px 16px;min-height:36px;color:var(--accent);font-size:14px;font-weight:500;background:#211b0b;border-bottom:1px solid var(--line)}
+#status.err{color:var(--warn);background:#2a1712}
+main{display:grid;grid-template-columns:180px minmax(0,1fr) 310px;gap:14px;padding:14px 16px;align-items:start}
+@media (max-width:1150px){main{grid-template-columns:minmax(0,1fr) 310px}#pages{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}#pages h2{width:100%}}
+@media (max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0 0 8px;font-weight:600}
+#pages button{display:flex;gap:8px;width:100%;text-align:left;margin-bottom:4px;align-items:baseline}
+@media (max-width:1150px){#pages button{width:auto;margin:0}}
+#pages button[aria-current="true"]{border-color:var(--accent);background:#2f2a1c}
+#pages button.mini{font-size:12.5px;color:var(--muted);justify-content:center}
+#pages button.mini:first-of-type{margin-top:12px}
+#pages button.dflt{color:var(--muted);font-style:italic}
+#pages .n{font-family:var(--mono);color:var(--muted);min-width:1.6em}
+#pages .d{color:var(--accent);margin-left:auto}
+.pagetools{display:flex;gap:8px 10px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.pagetools .ico{min-width:36px;font-size:16px;line-height:1;padding:6px 9px}
+.pagetools label{color:var(--muted);font-size:12px}
+.pagetools input,.pagetools select{background:#0d0e10;border:1px solid var(--line);border-radius:5px;padding:5px 8px}
+.pagetools input{font-family:var(--mono);width:19ch}
+.devwrap{overflow-x:auto}
+/* controller surface */
+#device{min-width:620px;background:#0b0c0d;border:1px solid #2b2e33;border-radius:10px;padding:18px 18px 20px;box-shadow:inset 0 1px 0 #2a2d31,0 8px 24px #0008}
+.drow{display:block}
+.drow+.drow{margin-top:8px}
+.drow.gap{margin-top:16px;padding-top:14px;border-top:1px solid #1d1f22}
+.cells{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.side{display:flex;flex-direction:column;gap:6px;align-items:stretch;justify-content:center;color:#6d727a;font-size:9px;text-transform:uppercase;letter-spacing:.08em;text-align:center}
+.side.dim{opacity:.3}
+.screen{background:#000;border:1px solid #26282c;border-radius:3px;height:44px;display:flex;flex-direction:column;justify-content:center;padding:2px 5px;color:#e8f4ff;font:500 10px/1.25 var(--mono);text-transform:none;letter-spacing:0;overflow:hidden;overflow-wrap:anywhere}
+.screen small{color:#7f8790;font-size:8.5px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.hw{height:20px;border-radius:3px;background:#17191b;border:1px solid #2a2d31;color:#7b8088;display:flex;align-items:center;justify-content:center;font-size:9px}
+.hw.rec{color:#e0443c}.hw.play{color:#3fbf6a}
+.ctl{background:transparent;border:1px solid transparent;border-radius:8px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.ctl:hover:not(:disabled){border-color:#33363b}
+.ctl[aria-pressed="true"]{border-color:var(--accent);background:#241f10}
+.ctl .lab{font-size:12.5px;line-height:1.2;text-align:center;overflow-wrap:anywhere;min-height:2.4em;width:100%}
+.ctl .lab.empty{color:var(--muted);font-style:italic}
+.ctl .cc{font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.knob{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 50% 38%,#3a3d42 0 38%,#1b1d20 62%,#0d0e0f 100%);box-shadow:0 3px 5px #000c,inset 0 1px 0 #4b4f55;position:relative}
+.knob::after{content:"";position:absolute;left:50%;top:3px;width:2px;height:9px;border-radius:1px;background:#c9ccd1;transform-origin:50% 14px;transform:translateX(-50%) rotate(var(--rot,0deg))}
+.led{width:14px;height:4px;border-radius:2px}
+.fader{width:30px;height:104px;position:relative;background:repeating-linear-gradient(#0000 0 9px,#2f3237 9px 10px) left/6px 100% no-repeat,repeating-linear-gradient(#0000 0 9px,#2f3237 9px 10px) right/6px 100% no-repeat}
+.fader::before{content:"";position:absolute;left:13px;top:0;bottom:0;width:4px;border-radius:2px;background:#000;box-shadow:inset 0 0 0 1px #222}
+.fader::after{content:"";position:absolute;left:3px;right:3px;top:var(--pos,41px);height:22px;border-radius:2px;background:linear-gradient(#55595f,#2c2f33 45%,#191b1d 46%,#33363a);box-shadow:0 2px 4px #000c}
+.tmark{position:absolute;left:-7px;right:-7px;height:2px;background:var(--accent);z-index:2;pointer-events:none}
+.tmark::before,.tmark::after{content:"";position:absolute;top:-4px;border:5px solid transparent}
+.tmark::before{left:-4px;border-left-color:var(--accent)}
+.tmark::after{right:-4px;border-right-color:var(--accent)}
+.tmark.ok{background:var(--ok)}.tmark.ok::before{border-left-color:var(--ok)}.tmark.ok::after{border-right-color:var(--ok)}
+.fader.ghost::after{opacity:.45}
+.ctl .val{font-family:var(--mono);font-size:10.5px;color:var(--accent);min-height:1.3em}
+.ctl .val .now{color:var(--warn)}.ctl .val .ok{color:var(--ok)}
+.pad{width:100%;height:24px;border-radius:3px;background:#1a1c1f;border:1px solid #2d3035;display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden;box-shadow:0 2px 3px #000a}
+.pad .strip{display:flex;height:6px;margin:3px 5px 0;border-radius:2px;overflow:hidden}
+.pad .strip i{flex:1}
+.unk{background-image:repeating-linear-gradient(45deg,#666 0 3px,#333 3px 6px)!important}
+.off .knob,.off .fader,.off .pad{opacity:.35}
+aside.ro .f,aside.ro .chk,aside.ro .sw,aside.ro .grey{opacity:.55}
+aside{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.f{display:grid;gap:4px;margin-bottom:12px}
+.f label,.f .k{font-size:12px;color:var(--muted)}
+.f input[type=text],.f input[type=number],.f select{background:#0d0e10;border:1px solid var(--line);border-radius:5px;padding:6px 8px;width:100%}
+.chk{display:flex;gap:7px;align-items:center;margin-bottom:8px;font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sw{display:grid;grid-template-columns:repeat(13,1fr);gap:2px}
+.sw button,.grey button{padding:0;height:16px;border-radius:2px;border:1px solid #0006}
+.sw button[aria-pressed="true"],.grey button[aria-pressed="true"]{outline:2px solid #fff;outline-offset:0}
+.grey{display:flex;gap:2px;margin-bottom:2px}
+.grey button{width:24px}
+.grey input{width:64px!important;margin-left:auto;padding:1px 6px!important}
+.tg{font-size:12.5px;margin:0;padding-left:16px}
+.tg li{margin-bottom:3px}
+.raw{font-family:var(--mono);font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.note{font-size:12px;color:var(--muted);margin:10px 0 0}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:18px;max-width:460px}
+dialog::backdrop{background:#000a}
+dialog p{margin:0 0 14px}
+dialog .btns{display:grid;gap:8px}
+.hid{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>LCXL3 Mode Editor</h1><span class="build" title="Version of this editor">__BUILD__</span>
+  <button id="bOpen" type="button">Open modes (.syx or .zip)</button>
+  <button id="bProj" type="button">Open MPC project (.xpj)</button>
+  <input id="fSyx" class="hid" type="file" accept=".syx,.zip" multiple tabindex="-1" aria-hidden="true">
+  <input id="fProj" class="hid" type="file" accept=".xpj" tabindex="-1" aria-hidden="true">
+  <span class="sp"></span>
+  <button id="bSaveOne" type="button">Save this mode</button>
+  <button id="bSaveAll" type="button" class="primary">Save all modes</button>
+</header>
+<div class="bar" id="devbar">
+  <span class="t">Controller</span><span class="dot" id="dDot"></span><span id="dState">Not connected</span>
+  <button id="bConn" type="button">Connect</button>
+  <label class="pl" for="sIn" hidden title="Where the editor listens: the controller’s replies when reading slots, and the live fader and knob values. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode.">MIDI in</label><select id="sIn" hidden title="Where the editor listens: the controller’s replies when reading slots, and the live fader and knob values. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode."></select><label class="pl" for="sOut" hidden title="Where the editor sends from: reading and writing modes, and “Send project values”. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode.">MIDI out</label><select id="sOut" hidden title="Where the editor sends from: reading and writing modes, and “Send project values”. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode."></select><label class="pl" for="sDaw" hidden title="The controller’s second (DAW) port: switches modes and follows the mode you pick on the controller. Default: the controller’s DAW port (for example “LCXL3 1 DAW”). Not per mode.">Mode switch</label><select id="sDaw" hidden title="The controller’s second (DAW) port: switches modes and follows the mode you pick on the controller. Default: the controller’s DAW port (for example “LCXL3 1 DAW”). Not per mode."></select>
+  <label for="cFollow" title="With the box ticked, clicking a mode in the Mode Select list also switches the controller to that mode. Untick it to browse and edit modes in the editor without the controller changing, for example while you’re playing."><input id="cFollow" type="checkbox" checked> Follow mode</label>
+  <span class="brk"></span>
+  <button id="bReadAll" type="button" disabled>Read all 15 slots</button>
+  <button id="bReadOne" type="button" disabled>Read one slot</button>
+  <button id="bSendOne" type="button" disabled>Send this mode</button>
+  <button id="bSendAll" type="button" disabled>Send all modes</button>
+  <button id="bPush" type="button" disabled>Send project values</button>
+  <button id="bUndo" type="button" disabled>Undo last send</button>
+  <button id="bSaveBk" type="button" disabled title="Every send first copies what was on the controller in the slots it overwrites. This saves that copy as a zip file. “Undo last send” writes the same copy back to the controller. The copy is replaced by your next send.">Save replaced modes</button>
+</div>
+<div id="status" role="status" aria-live="polite"></div>
+<main>
+  <nav id="pages" aria-label="Mode select"></nav>
+  <section aria-label="Controller surface"><div class="pagetools" id="ptools"></div><div class="devwrap"><div id="device"></div></div></section>
+  <aside id="insp" aria-label="Selected control"></aside>
+</main>
+<dialog id="dlg" aria-labelledby="dlgH"><h2 id="dlgH"></h2><p id="dlgT"></p><div class="btns" id="dlgB"></div></dialog>
+<script>
+/*CORE-START*/
+const PRE=[0x00,0x20,0x29,0x02,0x15,0x05,0x00];
+const TYPES={1:"Note",2:"CC",3:"Program change",5:"NRPN (14-bit)",6:"CC (14-bit)",10:"NRPN",12:"Keystroke"};
+const LENS={1:8,2:9,3:9,5:12,6:12,10:11,12:7};
+const kind=id=>id<0x28?"enc":id<0x30?"fad":"btn";
+const enc1=s=>Uint8Array.from([...s].map(c=>{const v=c.charCodeAt(0);return v>=32&&v<126?v:63;}));
+const dec1=b=>String.fromCharCode(...b);
+function splitFrames(d){
+  const out=[]; let i=0;
+  while(i<d.length){ if(d[i]!==0xF0) throw new Error("not a SysEx file"); const e=d.indexOf(0xF7,i); if(e<0) throw new Error("SysEx message is not terminated"); out.push(d.subarray(i,e+1)); i=e+1; }
+  return out;
+}
+function parseSyx(buf){
+  const d=buf instanceof Uint8Array?buf:new Uint8Array(buf), frames=[]; let name="";
+  for(const fr of splitFrames(d)){
+    const m=fr.subarray(1,fr.length-1);
+    for(let k=0;k<7;k++) if(m[k]!==PRE[k]) throw new Error("not a Launch Control XL 3 custom mode");
+    if(m[7]!==0x45&&m[7]!==0x10) throw new Error("not a custom mode (command 0x"+(m[7]||0).toString(16)+")");
+    const page=m[8]; if(page!==0&&page!==3) throw new Error("unknown part number "+page);
+    if(frames.some(f=>f.page===page)) throw new Error("the same half of the mode appears twice");
+    if(m[10]!==0x20||m[11]>31||12+m[11]>m.length) throw new Error("invalid mode name");
+    const nm=dec1(m.subarray(12,12+m[11])); if(nm&&!name) name=nm;
+    const toks=[]; let p=12+m[11];
+    while(p<m.length){
+      const tag=m[p];
+      if(tag<0x40){ const size=(tag===0x20||tag===0x21)&&p+1<m.length?2+m[p+1]:2; if(p+size>m.length) throw new Error("incomplete settings record"); toks.push({t:"x",b:m.slice(p,p+size)}); p+=size; continue; }
+      const L=tag&0x1f, id=m[p+1]; if(p+2+L>m.length) throw new Error("incomplete record at byte "+p);
+      if(tag>=0x60) toks.push({t:"lab",id,b:m.slice(p+2,p+2+L)});
+      else { let pl=m.slice(p+2,p+2+L); const need=L?LENS[pl[0]]:0; if(need&&pl.length<need){ const q=new Uint8Array(need); q.set(pl); pl=q; } toks.push({t:"ctl",id,p:pl}); }
+      p+=2+L;
+    }
+    frames.push({page,toks});
+  }
+  if(frames.length!==2) throw new Error("a mode needs both of its halves; found "+frames.length);
+  frames.sort((a,b)=>a.page-b.page);
+  return {name,frames};
+}
+function emitFrames(pg,slot){
+  const nm=enc1(pg.name.slice(0,16));
+  return pg.frames.map(f=>{ const o=[0xF0,...PRE,0x45,f.page,slot==null?0x7f:slot,0x20,nm.length,...nm];
+    for(const t of f.toks){ if(t.t==="x") o.push(...t.b); else if(t.t==="lab") o.push(0x60+t.b.length,t.id,...t.b); else o.push(0x40+t.p.length,t.id,...t.p); }
+    o.push(0xF7); return Uint8Array.from(o); });
+}
+function concat(arrs){ const out=new Uint8Array(arrs.reduce((a,b)=>a+b.length,0)); let p=0; for(const a of arrs){ out.set(a,p); p+=a.length; } return out; }
+const emitSyx=(pg,slot)=>concat(emitFrames(pg,slot));
+function findCtl(pg,id){ for(const f of pg.frames) for(const t of f.toks) if(t.t==="ctl"&&t.id===id) return t; return null; }
+function getLabel(pg,id){ for(const f of pg.frames) for(const t of f.toks) if(t.t==="lab"&&t.id===id) return dec1(t.b); return ""; }
+function setLabel(pg,id,text){
+  const b=enc1(text.slice(0,31)), f=pg.frames[id<0x28?0:1], toks=f.toks;
+  const at=toks.findIndex(t=>t.t==="lab"&&t.id===id);
+  if(at>=0){ toks[at].b=b; return; }
+  if(!b.length) return;
+  let pos=-1; const g=kind(id);
+  toks.forEach((t,k)=>{ if(t.t==="lab"&&kind(t.id)===g&&t.id<id) pos=k; });
+  if(pos<0) toks.forEach((t,k)=>{ if(t.t==="ctl"&&kind(t.id)===g) pos=k; });
+  toks.splice(pos+1,0,{t:"lab",id,b});
+}
+function view(t){
+  const p=t.p; if(!p.length) return {type:0};
+  const v={type:p[0],col:p[1],on:p[2],ch:(p[3]&15)+1,beh:p[3]>>4,glob:!!(p[4]&64),ledOff:!!(p[4]&32),rel:!!(p[4]&2),bip:!!(p[4]&1)};
+  if(v.type===2||v.type===3){ v.num=p[6]; v.hi=p[7]; v.lo=p[8]; }
+  else if(v.type===1){ v.vel=p[6]; v.num=p[7]; v.beh&=2; }
+  return v;
+}
+function newPayload(id,type,old){
+  if(!type) return new Uint8Array(0);
+  const o=old&&old.length?old:null, p=new Uint8Array(LENS[type]);
+  p[0]=type; p[1]=o?o[1]:(kind(id)==="fad"?0:3); p[2]=o?o[2]:0;
+  p[3]=o?(o[3]&0x2f):0; p[4]=(o?o[4]&(8|64):0)|(id>=0x30?16:0);
+  if(type===1){ p[3]|=0x10; p[4]|=4; p[6]=127; p[7]=o&&o[0]!==1?o[6]:60; }
+  else { p[6]=o&&o[0]!==1?o[6]:0; p[7]=127; p[8]=0; }
+  return p;
+}
+function signature(pg){
+  const out=[pg.name];
+  for(let id=0x10;id<0x40;id++){ const t=findCtl(pg,id), p=t?[...t.p]:[];
+    if(p.length){ while(p.length<12) p.push(0); if(p[0]!==12&&(p[4]&64)) p[3]&=0x70; if(id<0x30&&p[0]!==1) p[4]&=~8; }
+    out.push(id+":"+getLabel(pg,id)+":"+p.join(",")); }
+  return out.join("|");
+}
+const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(d){let c=0xFFFFFFFF;for(let i=0;i<d.length;i++)c=CRCT[(c^d[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function makeZip(files){
+  const te=new TextEncoder(), parts=[], cen=[]; let off=0;
+  const u16=v=>[v&255,v>>>8&255], u32=v=>[v&255,v>>>8&255,v>>>16&255,v>>>24&255];
+  for(const f of files){
+    const n=te.encode(f.name), c=crc32(f.data), s=f.data.length;
+    const lh=Uint8Array.from([0x50,0x4b,3,4,...u16(20),...u16(0x800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(s),...u32(s),...u16(n.length),...u16(0),...n]);
+    parts.push(lh,f.data);
+    cen.push(Uint8Array.from([0x50,0x4b,1,2,...u16(20),...u16(20),...u16(0x800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(s),...u32(s),...u16(n.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off),...n]));
+    off+=lh.length+s;
+  }
+  const cs=cen.reduce((a,b)=>a+b.length,0);
+  return concat([...parts,...cen,Uint8Array.from([0x50,0x4b,5,6,...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(cs),...u32(off),...u16(0)])]);
+}
+async function readZip(d){
+  const dv=new DataView(d.buffer,d.byteOffset,d.byteLength); let e=d.length-22;
+  while(e>=0&&dv.getUint32(e,true)!==0x06054b50) e--; if(e<0) throw new Error("not a zip file");
+  const n=dv.getUint16(e+10,true); let p=dv.getUint32(e+16,true); const out=[], td=new TextDecoder();
+  for(let i=0;i<n;i++){
+    if(dv.getUint32(p,true)!==0x02014b50) throw new Error("damaged zip file");
+    const meth=dv.getUint16(p+10,true), cs=dv.getUint32(p+20,true), nl=dv.getUint16(p+28,true), xl=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true), lo=dv.getUint32(p+42,true);
+    const name=td.decode(d.subarray(p+46,p+46+nl)); p+=46+nl+xl+cl;
+    if(name.endsWith("/")) continue;
+    const ds=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true), raw=d.subarray(ds,ds+cs); let data;
+    if(meth===0) data=raw.slice();
+    else if(meth===8) data=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+    else throw new Error("unsupported zip compression");
+    out.push({name:name.split("/").pop(),data});
+  }
+  return out;
+}
+function projectTargets(data){
+  const fx=m=>{const o={};try{for(const e of m.mixable.inserts.effects)o[e.index]=e.plugin.description.name;}catch(e){}return o;};
+  const tfx={}, pfx={};
+  for(const t of data.tracks||[]){ const p=t.program||{}; tfx[t.name]=fx(p); if(p.drum&&p.drum.instruments) pfx[t.name]=p.drum.instruments.map(fx); }
+  for(const s of (data.mixer&&data.mixer.submixes)||[]) tfx[s.name]=fx(s);
+  const STD={7:"Volume",10:"Pan",91:"Send 1",92:"Send 2",93:"Send 3",94:"Send 4",256:"Mute"}, map={};
+  for(const x of (data.midiLearnSettings&&data.midiLearnSettings.controls)||[]){
+    const m=x.mapping, nm=x.control.name||"", par=nm.includes("(")?nm.slice(nm.indexOf("(")+1,nm.lastIndexOf(")")):"?";
+    if(!m||m.channel<1) continue;
+    for(const td of x.control.targetData||[]){
+      const tr=td.track, ii=td.instrumentIndex, p=td.parameter; if(!tr) continue; let s, u="pct";
+      if(ii!=null&&ii<128){
+        const who=tr+" › Pad "+String.fromCharCode(65+(ii>>4))+String((ii&15)+1).padStart(2,"0");
+        if(p>=8192){const sl=(p>>12)-2; s=who+" · insert "+(sl+1)+" "+(((pfx[tr]||[])[ii]||{})[sl]||"?")+" · "+par;}
+        else if(p>=1146&&p<=1149){ s=who+" · insert "+(p-1145)+" on/off"; u="sw"; }
+        else { s=who+" · "+par; u=p===518?"vol":p===526?"sw":"pct"; }
+      }else{
+        if(p>=24576){const sl=(p>>12)-6; s=tr+" · insert "+(sl+1)+" "+((tfx[tr]||{})[sl]||"?")+" · "+par;}
+        else if(p>=326&&p<=329){ s=tr+" · insert "+(p-325)+" on/off"; u="sw"; }
+        else { s=tr+" · "+(STD[p]||par); u=p===7?"vol":p===10?"pan":p===256?"sw":"pct"; }
+      }
+      const k=m.channel+":"+m.data1; const v=Math.max(0,Math.min(1,+x.control.controlValue||0)); (map[k]=map[k]||[]); if(!map[k].some(o=>o.s===s)) map[k].push({s,v,u});
+    }
+  }
+  return map;
+}
+/*CORE-END*/
+
+const SAMPLE=/*__PAGES__*/[];
+const EX_TARGETS=/*__TARGETS__*/{}, EX_FROM=/*__TARGETS_FROM__*/"";
+let TARGETS={}, targetsFrom="";
+let pages=[], cur=0, sel=0x10, busy=false, onDefault=false;
+const HOSTED=!!(window.claude&&window.claude.use);
+const $=id=>document.getElementById(id);
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function say(msg,err){ const s=$("status"); s.textContent=msg; s.className=err?"err":""; }
+function stamp(){ const d=new Date(), z=n=>String(n).padStart(2,"0"); return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+" "+z(d.getHours())+"."+z(d.getMinutes())+"."+z(d.getSeconds()); }
+function choose(title,text,opts){
+  return new Promise(res=>{ const d=$("dlg"), B=$("dlgB"); $("dlgH").textContent=title; $("dlgT").textContent=text; B.innerHTML="";
+    for(const o of opts){ const b=document.createElement("button"); b.type="button"; b.textContent=o.label; if(o.primary) b.className="primary"; b.onclick=()=>{ d.close(); res(o.value); }; B.appendChild(b); }
+    d.oncancel=()=>res(null); if(d.showModal) d.showModal(); else d.setAttribute("open",""); });
+}
+
+/* Novation palette preview. RGB table from the XL View project (MIT, redemprez); gaps are approximated. */
+const PAL={0:"1a1a1a",1:"8c8c8c",2:"b9b9b9",3:"f3f3f3",4:"ff918c",5:"ff0100",6:"dd6261",7:"b36161",108:"ffac52",9:"ff881b",10:"d26d11",11:"af5a0d",109:"faffa2",13:"faff06",14:"d3ca1b",15:"aca418",16:"c5ff87",17:"acfe29",18:"76c522",19:"5a9c07",24:"93ffb1",25:"4bfd58",26:"33c04e",27:"379d47",28:"95ffd7",29:"00ffc2",30:"2ec89c",31:"259c79",32:"75fcfb",33:"00ffff",34:"29bbbb",35:"009090",36:"7de6ff",37:"18d7ff",38:"0a9ebd",39:"077c95",40:"6cb7ff",41:"0098fe",42:"197dc9",43:"0069af",79:"7381ff",45:"1f56da",46:"2653c1",47:"264aa0",48:"a07fff",49:"9635ff",50:"813cc3",51:"6f37a5",52:"f980ff",53:"f226fe",54:"bf44c5",55:"7339a0",56:"ff74ae",57:"ff39a9",58:"dc3e97",59:"bf3d85",8:"ffac52",12:"faffa2",44:"7381ff",20:"8dff8d",21:"1eff1e",22:"19c419",23:"149414"};
+const HUECOLS=[[4,5,6,7],[108,9,10,11],[109,13,14,15],[16,17,18,19],[24,25,26,27],[28,29,30,31],[32,33,34,35],[36,37,38,39],[40,41,42,43],[79,45,46,47],[48,49,50,51],[52,53,54,55],[56,57,58,59]];
+function paint(el,i){ const c=PAL[i]; el.classList.toggle("unk",!c); el.style.background=c?"#"+c:""; el.style.boxShadow=c&&i>0&&el.classList.contains("led")?"0 0 7px #"+c:""; el.title="palette "+i+(c?"":" (no preview)"); }
+
+const mk=f=>{ const pg=parseSyx(f.data); pg.orig=f.data.slice(); pg.dirty=false; pg.src=f.name; return pg; };
+function sortSet(list){ const num=f=>{const m=/^(\d+)/.exec(f.name);return m?+m[1]:999;}; return list.slice().sort((a,b)=>num(a)-num(b)||a.name.localeCompare(b.name)); }
+function fname(p){ const nm=p.name.replace(/[\\\/:*?"<>|]/g,"_").trim()||"mode"; return (pages.indexOf(p)+1)+"-"+nm+".syx"; }
+function blankPayload(id){ const k=kind(id); return Uint8Array.from(k==="enc"?[2,3,0,0,8,0,13+id-0x10,127,0]:k==="fad"?[2,0,0,0,8,0,5+id-0x28,127,0]:[2,0,3,0x20,0x10,0,37+id-0x30,127,0]); }
+function blankMode(n){
+  const frame=(page,a,b)=>{ const toks=[]; for(let id=a;id<=b;id++) toks.push({t:"ctl",id,p:blankPayload(id)}); return {page,toks}; };
+  const pg={name:"Mode "+n,frames:[frame(0,0x10,0x27),frame(3,0x28,0x3f)]};
+  pg.orig=emitSyx(pg); pg.dirty=false; pg.src="Mode "+n; return pg;
+}
+async function swapSet(title,fn,done){
+  const n=pages.filter(p=>p.dirty).length;
+  const c=await choose(title,"This replaces all "+pages.length+" modes now open in the editor."+(n?" "+n+" of them "+(n>1?"have":"has")+" edits that are not saved to a file and will be lost.":"")+" The controller is not changed.",[{label:"Replace all modes",value:1},{label:"Cancel",value:null,primary:true}]); if(!c) return;
+  fn(); cur=0; sel=0x10; onDefault=false; for(const k in live) delete live[k]; render(); say(done);
+}
+const SKEY="lcxl3-session", toB64=u=>{ let s=""; for(let i=0;i<u.length;i++) s+=String.fromCharCode(u[i]); return btoa(s); };
+let sessTimer=0;
+function queueSession(){ clearTimeout(sessTimer); sessTimer=setTimeout(()=>{ try{ localStorage.setItem(SKEY,JSON.stringify({v:1,when:stamp(),cur,targets:TARGETS,targetsFrom,pages:pages.map(p=>({d:toB64(emitSyx(p)),o:toB64(p.orig),dirty:p.dirty,src:p.src}))})); }catch(e){} },500); }
+function restoreSession(){
+  try{ const j=JSON.parse(localStorage.getItem(SKEY)||"null"); if(!j||j.v!==1||!j.pages||!j.pages.length) return null;
+    pages=j.pages.map(x=>{ const pg=parseSyx(b64(x.d)); pg.orig=b64(x.o); pg.dirty=!!x.dirty; pg.src=x.src||""; return pg; });
+    fillTo15(); cur=Math.min(j.cur||0,14); TARGETS=j.targets||{}; targetsFrom=j.targetsFrom||""; return j.when||""; }catch(e){ return null; }
+}
+function loadSet(list){ onDefault=false; pages=sortSet(list).map(mk); fillTo15(); cur=0; sel=0x10; render(); }
+let DEF16=null;
+function default16(){ if(DEF16) return DEF16; const pg=blankMode(16); pg.name="Mode 16 [Default]";
+  const btnCol=[53,49,45,41,37,33,29,25];
+  for(const f of pg.frames) for(const t of f.toks) if(t.t==="ctl"&&t.p.length){ t.p[3]=(t.p[3]&0xf0)|15; const k=kind(t.id), r=(t.id-0x10)>>3;
+    if(k==="enc") t.p[1]=[49,41,29][r]; if(k==="btn"){ t.p[1]=btnCol[t.id&7]; t.p[2]=btnCol[t.id&7]; } }
+  pg.dirty=false; return DEF16=pg; }
+function fillTo15(){ for(let i=pages.length;i<15;i++) pages.push(blankMode(i+1)); if(pages.length>15) pages.length=15; }
+const pg=()=>onDefault?default16():pages[cur];
+function touch(){ pg().dirty=true; renderPages(); }
+function caption(t){ const v=view(t); if(!v.type) return "off"; const z=n=>String(n).padStart(2,"0"), ch=v.type===12?"":"·"+(v.glob?"CHGL":"CH"+z(v.ch));
+  return (v.type===2?"CC"+z(v.num):v.type===1?"NT"+z(v.num):v.type===3?"PC":TYPES[v.type]||"type "+v.type)+ch; }
+
+const live={};
+function ccKey(v){ return v.type===2?(v.glob?1:v.ch)+":"+v.num:null; }
+function targetOf(v){ const k=ccKey(v), tg=k&&TARGETS[k]; return tg&&tg.length?Math.round(tg[0].v*127):null; }
+function unit(o){ if(o.u==="vol") return o.v<=0?"−∞ dB":(40*Math.log10(o.v)+6).toFixed(1).replace("-","−")+" dB (estimated scale)";
+  if(o.u==="pan"){ const d=Math.round((o.v-0.5)*100); return d===0?"centre":Math.abs(d)+(d<0?" left":" right"); }
+  if(o.u==="sw") return o.v>=0.5?"on":"off"; return Math.round(o.v*100)+"% of range"; }
+function renderPages(){
+  const nav=$("pages"); nav.innerHTML="<h2>Mode Select</h2>";
+  pages.forEach((p,i)=>{ const b=document.createElement("button"); b.type="button"; b.setAttribute("aria-current",i===cur);
+    b.innerHTML='<span class="n"></span><span class="t"></span>'+(p.dirty?'<span class="d" title="edited">●</span>':"");
+    b.querySelector(".n").textContent=i+1; b.querySelector(".t").textContent=p.name||"(unnamed)";
+    if(onDefault) b.setAttribute("aria-current","false");
+    b.onclick=()=>{cur=i; onDefault=false; render(); followMode();}; nav.appendChild(b); });
+  { const b=document.createElement("button"); b.type="button"; b.className="dflt"; b.setAttribute("aria-current",onDefault); b.title="The controller’s built-in default mode. It can be selected but not read, edited or cleared.";
+    b.innerHTML='<span class="n">16</span><span class="t">Mode 16 [Default]</span>'; b.onclick=()=>{ onDefault=true; render(); followMode(); }; nav.appendChild(b); }
+  const extra=(text,fn)=>{ const b=document.createElement("button"); b.type="button"; b.className="mini"; b.textContent=text; b.onclick=fn; nav.appendChild(b); };
+  extra("New empty set",()=>swapSet("Start a new empty set?",()=>{ pages=[...Array(15)].map((_,i)=>blankMode(i+1)); TARGETS={}; targetsFrom=""; },"Started a new set of 15 empty modes."));
+  if(SAMPLE.length) extra("Load MPC example set",()=>swapSet("Load the MPC example set?",()=>{ pages=sortSet(SAMPLE.map(x=>({name:x.n,data:b64(x.d)}))).map(mk); TARGETS=EX_TARGETS; targetsFrom=EX_FROM; },"Loaded the fixed MPC example set and its project values."));
+  queueSession();
+}
+function ctlButton(id){
+  const p=pg(), t=findCtl(p,id), b=document.createElement("button"); b.type="button"; b.className="ctl"; b.id="c"+id; b.setAttribute("aria-pressed",id===sel);
+  if(!t){ b.disabled=true; b.textContent="–"; return b; }
+  const k=kind(id), v=view(t); if(!v.type) b.classList.add("off");
+  const tv=targetOf(v), key=ccKey(v), lv=key!=null&&live[key]!=null?live[key]:null, shown=lv!=null?lv:tv;
+  if(k==="enc"){ const s=document.createElement("span"); s.className="knob"; if(shown!=null) s.style.setProperty("--rot",(shown/127*270-135)+"deg"); b.appendChild(s); const l=document.createElement("span"); l.className="led"; paint(l,v.type?v.col:0); if(shown!=null&&!v.ledOff) l.style.opacity=(0.55+0.45*shown/127).toFixed(2); b.appendChild(l); }
+  else if(k==="fad"){ const s=document.createElement("span"); s.className="fader"+(lv==null?" ghost":""); s.style.setProperty("--pos",(shown!=null?(1-shown/127)*82:41)+"px");
+    if(tv!=null){ const m=document.createElement("span"); m.className="tmark"+(lv!=null&&Math.abs(lv-tv)<=1?" ok":""); m.style.top=((1-tv/127)*82+10)+"px"; m.title="Put the fader here to match the MPC project ("+tv+")"; s.appendChild(m); }
+    b.appendChild(s); }
+  else { const s=document.createElement("span"); s.className="pad"; const st=document.createElement("span"); st.className="strip"; for(const x of [v.type?v.col:0,v.type?v.on:0]){ const i=document.createElement("i"); paint(i,x); st.appendChild(i);} s.appendChild(st); b.appendChild(s); }
+  const lab=getLabel(p,id), l=document.createElement("span"); l.className="lab"+(lab.trim()?"":" empty"); l.textContent=lab.trim()||"no label"; b.appendChild(l);
+  const c=document.createElement("span"); c.className="cc"; c.textContent=caption(t); b.appendChild(c);
+  const vl=document.createElement("span"); vl.className="val";
+  if(tv!=null){ const tg=TARGETS[key][0]; vl.textContent="MPC "+(tg.u==="sw"?(tg.v>=0.5?"on":"off"):tv);
+    if(lv!=null){ const n=document.createElement("span"), ok=Math.abs(lv-tv)<=1; n.className=ok?"ok":"now"; n.textContent=ok?" ✓":" · now "+lv; vl.appendChild(n); } }
+  else if(lv!=null) vl.textContent="now "+lv;
+  b.appendChild(vl);
+  b.onclick=()=>{ sel=id; renderDevice(); renderInsp(); };
+  return b;
+}
+function renderDevice(){
+  const p=pg(), pt=$("ptools");
+  pt.innerHTML='<label for="iName">Mode name</label><input id="iName" type="text" maxlength="16" spellcheck="false"><span class="sp"></span><label for="iAllCh">Move to channel</label><select id="iAllCh"><option value="">–</option></select><button id="bRevert" class="ico" type="button" title="Revert mode" aria-label="Revert mode">↺</button><button id="bUp" class="ico" type="button" title="Move mode up" aria-label="Move mode up">↑</button><button id="bDown" class="ico" type="button" title="Move mode down" aria-label="Move mode down">↓</button><button id="bClr" class="ico" type="button" title="Clear mode" aria-label="Clear mode">⊘</button>';
+  $("iName").value=p.name; $("iName").oninput=e=>{ p.name=dec1(enc1(e.target.value)); touch(); };
+  for(let c=1;c<=16;c++) $("iAllCh").add(new Option(c,c));
+  $("iAllCh").onchange=e=>{ if(!e.target.value) return; const c=+e.target.value-1; for(const f of p.frames) for(const t of f.toks) if(t.t==="ctl"&&t.p.length&&t.p[0]!==12){ t.p[3]=(t.p[3]&0xf0)|c; t.p[4]&=~64; } touch(); renderDevice(); renderInsp(); say("Every control in this mode now sends on channel "+(c+1)+"."); };
+  $("bRevert").onclick=()=>{ const o=mk({name:p.src,data:p.orig}); pages[cur]=o; render(); say("Mode restored to how it was when it was opened."); };
+  const mv=d=>{ const j=cur+d; if(j<0||j>=pages.length) return; [pages[cur],pages[j]]=[pages[j],pages[cur]]; cur=j; render(); say("Mode moved to slot "+(j+1)+". Saved file names and controller slots follow this number."); };
+  $("bUp").onclick=()=>mv(-1); $("bDown").onclick=()=>mv(1);
+  $("bClr").onclick=()=>{ if(onDefault){ say("Mode 16 is the controller’s built-in default mode, so it can’t be cleared.",true); return; }
+    const b=blankMode(cur+1); b.orig=p.orig; b.src=p.src; b.dirty=true; pages[cur]=b; sel=0x10; render(); say("Mode "+(cur+1)+" cleared: every control is back to a plain CC with no label. Use Revert mode to undo, or send it to the controller to apply."); };
+  if(onDefault){ for(const el of pt.querySelectorAll("input,select,button")) if(el.id!=="bClr") el.disabled=true; }
+  renderSurface();
+}
+let surfQueued=false;
+function queueSurface(){ if(surfQueued) return; surfQueued=true; requestAnimationFrame(()=>{ surfQueued=false; renderSurface(); }); }
+function renderSurface(){
+  const dv=$("device"); dv.innerHTML="";
+  const p=pg();
+  [0x10,0x18,0x20,0x28,0x30,0x38].forEach((base,r)=>{ const row=document.createElement("div"); row.className="drow"+(r===3||r===4?" gap":"");
+    const cells=document.createElement("div"); cells.className="cells"; for(let i=0;i<8;i++) cells.appendChild(ctlButton(base+i)); row.appendChild(cells); dv.appendChild(row); });
+}
+function swatches(host,t,idx,labelText,full){
+  const f=document.createElement("div"); f.className="f"; const k=document.createElement("span"); k.className="k"; k.textContent=labelText; f.appendChild(k);
+  const set=v=>{ t.p[idx]=Math.max(0,Math.min(127,v|0)); touch(); renderDevice(); renderInsp(); };
+  const sw=i=>{ const b=document.createElement("button"); b.type="button"; paint(b,i); b.setAttribute("aria-label","palette "+i); b.setAttribute("aria-pressed",t.p[idx]===i); b.onclick=()=>set(i); return b; };
+  const g=document.createElement("div"); g.className="grey"; for(const i of full?[0,1,2,3]:[0,3]) g.appendChild(sw(i));
+  const n=document.createElement("input"); n.type="number"; n.min=0; n.max=127; n.value=t.p[idx]; n.id="iCol"+idx; n.setAttribute("aria-label",labelText+", palette number"); n.onchange=()=>set(+n.value); g.appendChild(n); f.appendChild(g);
+  const s=document.createElement("div"); s.className="sw"; for(const v of full?[0,1,2,3]:[1]) for(const col of HUECOLS) s.appendChild(sw(col[v])); f.appendChild(s); host.appendChild(f);
+}
+function field(host,label,id,el){ const f=document.createElement("div"); f.className="f"; const l=document.createElement("label"); l.htmlFor=id; l.textContent=label; el.id=id; f.append(l,el); host.appendChild(f); return el; }
+function numIn(v,max){ const n=document.createElement("input"); n.type="number"; n.min=0; n.max=max; n.value=v; return n; }
+function check(host,label,id,on,fn){ const l=document.createElement("label"); l.className="chk"; l.htmlFor=id; const c=document.createElement("input"); c.type="checkbox"; c.id=id; c.checked=on; c.onchange=()=>fn(c.checked); l.append(c,document.createTextNode(label)); host.appendChild(l); }
+function renderInsp(){
+
+  const a=$("insp"), p=pg(), t=findCtl(p,sel); a.innerHTML=""; if(!t) return;
+  const k=kind(sel), names={enc:"Encoder",fad:"Fader",btn:"Button"}, row=k==="enc"?["top","middle","bottom"][(sel-0x10)>>3]+" row ":k==="btn"?["upper","lower"][(sel-0x30)>>3]+" row ":"";
+  const h=document.createElement("h2"); h.textContent=names[k]+" · "+row+((sel&7)+1); a.appendChild(h);
+  const v=view(t), again=()=>{ touch(); renderDevice(); renderInsp(); }, clamp=(x,m)=>Math.max(0,Math.min(m,x|0));
+  const lab=document.createElement("input"); lab.type="text"; lab.maxLength=31; lab.spellcheck=false; lab.value=getLabel(p,sel); field(a,"Label on the controller display","iLab",lab);
+  lab.oninput=e=>{ setLabel(p,sel,e.target.value); touch(); const o=$("c"+sel).querySelector(".lab"), x=e.target.value.trim(); o.textContent=x||"no label"; o.classList.toggle("empty",!x); };
+  const ty=document.createElement("select"); ty.add(new Option("Off (sends nothing)",0)); ty.add(new Option("CC",2)); if(k==="btn") ty.add(new Option("Note",1)); ty.add(new Option("Program change",3));
+  const editable=[0,1,2,3].includes(v.type); if(!editable) ty.add(new Option((TYPES[v.type]||"Type "+v.type)+" (kept as is)",v.type)); ty.value=v.type; field(a,"Message","iType",ty);
+  ty.onchange=()=>{ t.p=newPayload(sel,+ty.value,t.p); again(); };
+  if(v.type&&editable){
+    const two=document.createElement("div"); two.className="two"; a.appendChild(two);
+    const num=field(two,v.type===2?"CC number":v.type===1?"Note number":"Program (fixed by range)","iNum",numIn(v.type===3?v.hi:v.num,127));
+    if(v.type===3) num.disabled=true; else num.onchange=()=>{ t.p[v.type===1?7:6]=clamp(num.value,127); again(); };
+    const ch=document.createElement("select"); ch.add(new Option("Global (controller setting)","g")); for(let c=1;c<=16;c++) ch.add(new Option(c,c)); ch.value=v.glob?"g":v.ch; field(two,"MIDI channel","iCh",ch);
+    ch.onchange=()=>{ if(ch.value==="g"){ t.p[4]|=64; t.p[3]=(t.p[3]&0xf0)|1; } else { t.p[4]&=~64; t.p[3]=(t.p[3]&0xf0)|(+ch.value-1); } again(); };
+    if(k!=="enc"){ const be=document.createElement("select"); const o=k==="btn"?[["Momentary (on while held)",0],["Toggle (press on, press off)",2]]:[["Use the controller setting",0],["Pickup",1],["Jump",2]];
+      for(const [n,x] of o) be.add(new Option(n,x)); const curB=v.type===1?v.beh&2:v.beh; if(!o.some(x=>x[1]===curB)) be.add(new Option("Other ("+curB+")",curB)); be.value=curB; field(a,k==="btn"?"Button behaviour":"Fader behaviour","iBeh",be);
+      be.onchange=()=>{ const b=+be.value|(v.type===1?1:0); t.p[3]=(t.p[3]&0x0f)|(b<<4); again(); }; }
+    if(v.type===1){ const ve=field(a,"Velocity","iVel",numIn(v.vel,127)); ve.onchange=()=>{ t.p[6]=clamp(ve.value,127); again(); }; }
+    else{ const tw=document.createElement("div"); tw.className="two"; a.appendChild(tw);
+      const lo=field(tw,v.type===3?"First program":k==="btn"?"Value when off":"Minimum value","iLo",numIn(v.lo,127)), hi=field(tw,v.type===3?"Last program":k==="btn"?"Value when on":"Maximum value","iHi",numIn(v.hi,127));
+      lo.onchange=()=>{ t.p[8]=clamp(lo.value,127); again(); }; hi.onchange=()=>{ t.p[7]=clamp(hi.value,127); again(); };
+      if(v.rel) lo.disabled=hi.disabled=true; }
+    if(k==="enc"&&v.type===2) check(a,"Relative CC (sends turn direction, not position)","iRel",v.rel,on=>{ t.p[4]=on?t.p[4]|2:t.p[4]&~2; again(); });
+    if(k!=="btn"&&v.type!==1) check(a,"Bipolar range (centre is zero)","iBip",v.bip,on=>{ t.p[4]=on?t.p[4]|1:t.p[4]&~1; again(); });
+    if(k!=="fad"&&v.type!==1) check(a,"LED feedback","iFb",!v.ledOff,on=>{ t.p[4]=on?t.p[4]&~32:t.p[4]|32; again(); });
+    if(k==="enc") swatches(a,t,1,"LED colour",false);
+    if(k==="btn"){ swatches(a,t,1,"LED colour when off (left half of the strip)",true); swatches(a,t,2,"LED colour when on (right half)",true); }
+  }
+  if(v.type===2){ const f=document.createElement("div"); f.className="f"; const kk=document.createElement("span"); kk.className="k"; kk.textContent="In the MPC project"; f.appendChild(kk);
+    const tg=TARGETS[(v.glob?1:v.ch)+":"+v.num];
+    if(tg&&tg.length){ const ul=document.createElement("ul"); ul.className="tg"; for(const o of tg){ const li=document.createElement("li"); li.textContent=o.s+" — "+Math.round(o.v*127)+" · "+unit(o); ul.appendChild(li);} f.appendChild(ul); }
+    else { const d=document.createElement("div"); d.textContent=!targetsFrom?"No MPC project is open.":"Nothing is assigned to CC "+v.num+" on channel "+(v.glob?"1 (assumed for Global)":v.ch)+"."; f.appendChild(d); }
+    a.appendChild(f); }
+  const r=document.createElement("div"); r.className="f"; r.innerHTML='<span class="k">Raw record</span><span class="raw"></span>'; r.querySelector(".raw").textContent=[0x40+t.p.length,t.id,...t.p].map(x=>x.toString(16).padStart(2,"0")).join(" "); a.appendChild(r);
+  const n=document.createElement("p"); n.className="note"; n.textContent=(targetsFrom?"Targets and values come from "+targetsFrom+", as it was last saved. ":"Open an MPC project to see what each control drives. ")+"Colours are a preview of the Novation palette."; a.appendChild(n); lockInsp();
+}
+function render(){ renderPages(); renderDevice(); renderInsp(); devButtons(); }
+function lockInsp(){ const a=$("insp"); a.classList.toggle("ro",onDefault); if(!onDefault) return;
+  for(const el of a.querySelectorAll("input,select,button")) el.disabled=true;
+  const n=document.createElement("p"); n.className="note"; n.style.margin="0 0 14px"; n.textContent="Mode 16 is the controller’s built-in default mode (CC 13–52 on channel 16, from the Novation user guide). It is shown for reference and can’t be edited."; a.insertBefore(n,a.children[1]||null); }
+
+/* ---- files ---- */
+async function readFiles(fl){
+  const list=[], bad=[];
+  for(const f of fl){ let items=[{name:f.name,data:new Uint8Array(await f.arrayBuffer())}];
+    if(/\.zip$/i.test(f.name)){ try{ items=(await readZip(items[0].data)).filter(x=>/\.syx$/i.test(x.name)); if(!items.length) bad.push(f.name+": no .syx files inside"); }catch(e){ bad.push(f.name+": "+e.message); items=[]; } }
+    for(const it of items){ try{ parseSyx(it.data); list.push(it); }catch(e){ bad.push(it.name+": "+e.message); } } }
+  const skipped=bad.length?" Skipped "+bad.join("; ")+".":"";
+  if(!list.length){ say("No mode opened."+skipped,true); return; }
+  await place(sortSet(list),skipped,list.length===1?"“"+list[0].name+"”":list.length+" modes");
+}
+async function place(list,skipped,what,at){
+  const n=list.length, one=n===1; if(at==null) at=onDefault?0:cur;
+  const start=Math.min(at,15-Math.min(n,15)), cnt=Math.min(n,15), over=n>15?" Only the first 15 were used; the controller holds 15 modes.":"";
+  const opts=[];
+  if(one) opts.push({label:"Replace mode "+(at+1)+" (“"+pages[at].name+"”)",value:"some",primary:true});
+  else if(n<15) opts.push({label:"Replace modes "+(start+1)+"–"+(start+cnt),value:"some",primary:true});
+  opts.push({label:one?"Replace all modes (this one in slot 1, the rest empty)":"Replace all modes"+(n<15?" (slots "+(n+1)+"–15 empty)":""),value:"all",primary:!one&&n>=15},{label:"Cancel",value:null});
+  const c=await choose("Where should this go?",what+" replaces modes in the editor. Nothing is sent to the controller until you send it.",opts); if(!c) return;
+  onDefault=false;
+  if(c==="some"){ const fs=sortSet(list).slice(0,cnt); fs.forEach((f,k)=>{ const p=mk(f); p.dirty=true; pages[(one?at:start)+k]=p; }); cur=one?at:start; sel=0x10; render();
+    say((one?"Mode "+(at+1)+" replaced with "+list[0].name:"Modes "+(start+1)+"–"+(start+cnt)+" replaced")+"."+skipped); }
+  else { loadSet(list); say("Opened "+Math.min(n,15)+" mode"+(n>1?"s":"")+", replacing the previous set."+(n<15?" Slots "+(n+1)+"–15 are empty.":"")+over+skipped); }
+}
+async function readProject(f){
+  try{ say("Reading "+f.name+" …");
+    const txt=await new Response(f.stream().pipeThrough(new DecompressionStream("gzip"))).text();
+    const j=JSON.parse(txt.slice(txt.indexOf("{"))); TARGETS=projectTargets(j.data||j); targetsFrom=f.name; for(const k in live) delete live[k]; render(); queueSession();
+    say("Loaded "+Object.keys(TARGETS).length+" assigned CCs from "+f.name+". The project itself is not changed by this editor.");
+  }catch(e){ say("Could not read that project: "+e.message+".",true); }
+}
+$("bOpen").onclick=()=>$("fSyx").click(); $("fSyx").onchange=e=>{ if(e.target.files.length) readFiles([...e.target.files]); e.target.value=""; };
+$("bProj").onclick=()=>$("fProj").click(); $("fProj").onchange=e=>{ if(e.target.files[0]) readProject(e.target.files[0]); e.target.value=""; };
+document.addEventListener("dragover",e=>e.preventDefault());
+document.addEventListener("drop",e=>{ e.preventDefault(); const fl=[...e.dataTransfer.files]; const x=fl.find(f=>/\.xpj$/i.test(f.name)); const s=fl.filter(f=>/\.(syx|zip)$/i.test(f.name)); if(s.length) readFiles(s); if(x) readProject(x); });
+
+async function saveBytes(files,zipName){
+  if(HOSTED){ const dl=await window.claude.use("downloads"); if(!dl) throw new Error("saving is not available in this view; use the local copy of the editor");
+    await dl.save({filename:zipName,data:new Blob([makeZip(files)])}); return zipName; }
+  const one=files.length===1&&!/backup/i.test(zipName), blob=new Blob([one?files[0].data:makeZip(files)],{type:"application/octet-stream"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=one?files[0].name:zipName; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); return a.download;
+}
+async function save(ps,zipName){
+  const files=ps.map(p=>({name:fname(p),data:emitSyx(p)}));
+  try{ const nm=await saveBytes(files,zipName||files[0].name.replace(/\.syx$/i,"")+".zip"); for(const p of ps) p.dirty=false; renderPages(); say("Saved "+nm+"."); }
+  catch(e){ say(e&&e.code==="declined"?"Save cancelled.":"Could not save: "+((e&&e.message)||e)+".",!(e&&e.code==="declined")); }
+}
+$("bSaveOne").onclick=()=>save([pg()]);
+$("bSaveAll").onclick=()=>save(pages.slice(),"LCXL3 modes "+stamp()+".zip");
+
+/* ---- controller over Web MIDI ---- */
+const dev={acc:null,inp:null,out:null,daw:null,dawIn:null,poll:0,active:0,waiters:[]};
+function followMode(){ const s=onDefault?16:cur+1; if(!dev.daw||busy||!$("cFollow").checked||s>16) return; try{ dev.daw.send([0xB6,30,s<=4?5+s:13+s]); dev.active=s; }catch(e){} }
+let lastBackup=null;
+const BKEY="lcxl3-replaced";
+function storeBackup(){ try{ if(!lastBackup) localStorage.removeItem(BKEY); else localStorage.setItem(BKEY,JSON.stringify({v:1,when:lastBackup.when,items:lastBackup.items.map(it=>({slot:it.slot,d:toB64(emitSyx(it.pg))}))})); }catch(e){} }
+function loadBackup(){ try{ const j=JSON.parse(localStorage.getItem(BKEY)||"null"); if(!j||j.v!==1||!j.items||!j.items.length) return; lastBackup={when:j.when,items:j.items.map(x=>({slot:x.slot,pg:parseSyx(b64(x.d))}))}; }catch(e){ lastBackup=null; } }
+const starts=(d,a)=>a.every((x,i)=>d[i]===x);
+function devButtons(){ const on=!!(dev.inp&&dev.out)&&!busy; for(const id of ["bReadAll","bReadOne","bSendOne","bSendAll","bPush"]) $(id).disabled=!on; $("bSendOne").textContent=onDefault?"Send this mode":"Send this mode to slot "+(cur+1); if(onDefault) $("bSendOne").disabled=true; $("bSaveOne").disabled=onDefault; $("bUndo").disabled=!on||!lastBackup; $("bSaveBk").disabled=!lastBackup||busy; }
+function expect(match,ms){ return new Promise((res,rej)=>{ const w={match,res}; dev.waiters.push(w); setTimeout(()=>{ const i=dev.waiters.indexOf(w); if(i>=0){ dev.waiters.splice(i,1); rej(new Error("the controller did not answer")); } },ms); }); }
+function bindPorts(){
+  if(dev.inp) dev.inp.onmidimessage=null;
+  dev.inp=dev.acc.inputs.get($("sIn").value)||null; dev.out=dev.acc.outputs.get($("sOut").value)||null;
+  const dw=dev.acc.outputs.get($("sDaw").value)||null; if(dw&&dw!==dev.daw){ try{ dw.send([0x9F,11,127]); }catch(e){} } dev.daw=dw;
+  if(dev.dawIn) dev.dawIn.onmidimessage=null; dev.dawIn=null;
+  if(dw){ const ins=[...dev.acc.inputs.values()]; dev.dawIn=ins.find(x=>x.name===dw.name)||ins.find(x=>x.name===dw.name.replace(/out/i,"In"))||ins.find(x=>/lcxl3|launch control xl/i.test(x.name)&&/daw|in2/i.test(x.name))||null; }
+  if(dev.dawIn&&dev.dawIn===dev.inp) dev.dawIn=null;
+  if(dev.dawIn) dev.dawIn.onmidimessage=e=>{ const d=e.data; if(d.length===3&&d[0]===0xB6&&d[1]===30){ const v=d[2], slot=v>=6&&v<=9?v-5:v>=18&&v<=29?v-13:0; dev.active=slot; if(busy||!slot) return; if(slot===16){ if(!onDefault){ onDefault=true; render(); } } else if(slot<=pages.length&&(slot-1!==cur||onDefault)){ cur=slot-1; onDefault=false; render(); } } };
+  clearInterval(dev.poll); if(dw) dev.poll=setInterval(()=>{ try{ dev.daw.send([0xB7,30,0]); }catch(e){} },1000);
+  if(dev.inp) dev.inp.onmidimessage=e=>{ const d=e.data; if((d[0]&0xF0)===0xB0&&d.length>=3){ live[((d[0]&15)+1)+":"+d[1]]=d[2]; queueSurface(); return; } if(d[0]!==0xF0) return; for(let i=0;i<dev.waiters.length;i++) if(dev.waiters[i].match(d)){ const w=dev.waiters.splice(i,1)[0]; w.res(new Uint8Array(d)); break; } };
+  const ok=!!(dev.inp&&dev.out); $("dDot").classList.toggle("on",ok); $("dState").textContent=ok?"Connected":"No Launch Control XL 3 port found"; devButtons();
+}
+function listPorts(){
+  const fill=(sel,map)=>{ const keep=sel.value; sel.innerHTML=""; let pick=""; for(const p of map.values()){ sel.add(new Option(p.name,p.id)); if(!pick&&/lcxl3|launch control xl/i.test(p.name)&&!/daw|in2|out2|din/i.test(p.name)) pick=p.id; }
+    sel.value=[...sel.options].some(o=>o.value===keep)?keep:pick; sel.hidden=false; };
+  fill($("sIn"),dev.acc.inputs); fill($("sOut"),dev.acc.outputs);
+  const sd=$("sDaw"), keep=sd.value; sd.innerHTML=""; sd.add(new Option("No mode switching","")); let pick="";
+  for(const p of dev.acc.outputs.values()){ sd.add(new Option(p.name,p.id)); if(!pick&&/lcxl3|launch control xl/i.test(p.name)&&/daw|out2/i.test(p.name)) pick=p.id; }
+  sd.value=[...sd.options].some(o=>o.value===keep&&keep)?keep:pick; sd.hidden=false; for(const l of document.querySelectorAll(".pl")) l.hidden=false; bindPorts();
+}
+async function connect(){
+  if(!navigator.requestMIDIAccess){ say("This browser cannot talk to MIDI devices. Use Chrome, Edge or another Chromium browser for the controller connection.",true); return; }
+  try{ dev.acc=await navigator.requestMIDIAccess({sysex:true}); dev.acc.onstatechange=()=>listPorts(); listPorts(); $("bConn").textContent="Rescan";
+    say(dev.inp&&dev.out?"Controller connected.":"MIDI is allowed, but no Launch Control XL 3 port was picked. Choose the ports by hand next to the Connect button.",!(dev.inp&&dev.out)); }
+  catch(e){ say("MIDI access was refused: "+e.message+". If the editor was opened as a local file, try serving it from localhost.",true); }
+}
+async function readSlot(slot){
+  const parts=[];
+  for(const page of [0,3]){ const w=expect(d=>starts(d,[0xF0,...PRE,0x10,page]),1500); dev.out.send([0xF0,...PRE,0x40,page,slot-1,0xF7]); parts.push(await w); }
+  const data=concat(parts), p=parseSyx(data); p.orig=emitSyx(p); p.dirty=false; p.src="slot "+slot; return p;
+}
+async function writeOnce(slot,p){
+  for(const f of emitFrames(p,slot-1)){ const w=expect(d=>starts(d,[0xF0,...PRE,0x15,f[9]]),3000); dev.out.send(f); await w; }
+  await sleep(150); const back=await readSlot(slot); return signature(back)===signature(p);
+}
+const modeVal=s=>s<=4?5+s:13+s;
+async function selectSlot(slot){
+  if(!dev.daw) return false; if(dev.active===slot) return true;
+  dev.daw.send([0xB6,30,modeVal(slot)]);
+  for(let t=0;t<12;t++){ await sleep(100); if(dev.active===slot) break; if(t%4===3) dev.daw.send([0xB7,30,0]); }
+  await sleep(120); return dev.active===slot;
+}
+async function writeSlot(slot,p){
+  await selectSlot(slot);
+  try{ return await writeOnce(slot,p); }
+  catch(e){ await sleep(600); say("Slot "+slot+" did not answer; trying once more …"); await selectSlot(slot); await readSlot(slot); await sleep(100); return await writeOnce(slot,p); }
+}
+async function guard(fn){ if(busy) return; busy=true; devButtons(); const back=dev.active||(onDefault?16:cur+1);
+  try{ await fn(); }catch(e){ say("Controller: "+e.message+". Nothing further was sent.",true); }
+  if(dev.daw&&back<=16&&dev.active!==back){ try{ await selectSlot(back); }catch(e){} }
+  busy=false; devButtons(); }
+async function readAll(){ const got=[], miss=[]; for(let s=1;s<=15;s++){ say("Reading slot "+s+" of 15 …"); try{ got.push(await readSlot(s)); }catch(e){ miss.push(s); const b=blankMode(s); b.src="not read"; got.push(b); } } return {got:got,miss,ok:15-miss.length}; }
+async function keepCopy(slots){ const items=[], miss=[];
+  for(const sl of slots){ say("Keeping a copy of slot "+sl+" before overwriting it …"); try{ items.push({slot:sl,pg:await readSlot(sl)}); }catch(e){ miss.push(sl); } }
+  if(items.length){ lastBackup={when:stamp(),items}; storeBackup(); } return miss; }
+const KEPT=" What was there before is kept until your next send, also after a reload: use “Undo last send” or “Save replaced modes”.";
+$("bConn").onclick=connect;
+for(const id of ["sIn","sOut","sDaw"]) $(id).onchange=bindPorts;
+$("bReadAll").onclick=()=>guard(async()=>{
+  if(pages.some(p=>p.dirty)){ const c=await choose("Replace the open modes?","Reading the controller replaces all modes in the editor. Some of them have unsaved edits.",[{label:"Read and replace",value:1,primary:true},{label:"Cancel",value:null}]); if(!c) return; }
+  const {got,miss,ok}=await readAll(); if(!ok) throw new Error("no slot could be read");
+  pages=got; cur=0; sel=0x10; onDefault=false; render(); say(miss.length?ok+" of 15 modes loaded from the controller. No answer for slot "+miss.join(", ")+"; those slots are shown empty.":"All 15 modes loaded from the controller.",miss.length>0); });
+$("bReadOne").onclick=()=>guard(async()=>{
+  const s=await choose("Read which slot?","The mode in that controller slot is read into the editor.",[...Array(15)].map((_,i)=>({label:"Slot "+(i+1),value:i+1})).concat([{label:"Cancel",value:null}])); if(!s) return;
+  const p=await readSlot(s); busy=false; await place([{name:s+"-"+p.name+".syx",data:emitSyx(p)}],"","Slot "+s+" (“"+p.name+"”)",s-1); });
+$("bSendOne").onclick=()=>guard(async()=>{
+  const s=cur+1; if(s>15) throw new Error("the controller has 15 slots; this mode is number "+s);
+  const c=await choose("Send to slot "+s+"?","“"+pg().name+"” overwrites slot "+s+" on the controller.",[{label:"Send to slot "+s,value:1,primary:true},{label:"Cancel",value:null}]); if(!c) return;
+  const miss=await keepCopy([s]); say("Sending to slot "+s+" …"); const ok=await writeSlot(s,pg());
+  say((ok?"Slot "+s+" written and read back correctly.":"Slot "+s+" was written and acknowledged, but the read-back differs from what was sent. Check the mode on the controller.")+(miss.length?" No copy of the old contents could be read.":KEPT),!ok); });
+$("bSendAll").onclick=()=>guard(async()=>{
+  const n=Math.min(pages.length,15);
+  const c=await choose("Send "+n+" modes?","This overwrites slots 1–"+n+" on the controller with the modes in the editor, in list order."+(pages.length>15?" Modes beyond 15 are not sent.":""),[{label:"Send "+n+" modes",value:1,primary:true},{label:"Cancel",value:null}]); if(!c) return;
+  const diff=[], miss=[], items=[]; lastBackup={when:stamp(),items};
+  for(let i=0;i<n;i++){ const sl=i+1; say("Sending mode "+sl+" of "+n+" …");
+    try{ items.push({slot:sl,pg:await readSlot(sl)}); storeBackup(); }catch(e){ miss.push(sl); }
+    await sleep(60);
+    try{ if(!(await writeSlot(sl,pages[i]))) diff.push(sl); }
+    catch(e){ throw new Error("slot "+sl+" did not answer, even after a retry. Slots 1–"+(sl-1)+" were sent; the rest was not touched"); }
+    await sleep(250); }
+  storeBackup();
+  say((diff.length?"All "+n+" modes were sent, but the read-back differs for slot "+diff.join(", ")+". Check those on the controller.":"All "+n+" modes written and read back correctly.")+(miss.length?" No copy could be read of slot "+miss.join(", ")+".":"")+(lastBackup?KEPT:""),diff.length>0); });
+$("bSaveBk").onclick=async()=>{ if(!lastBackup) return; const files=lastBackup.items.map(it=>({name:it.slot+"-"+(it.pg.name.replace(/[\\\/:*?"<>|]/g,"_").trim()||"mode")+".syx",data:emitSyx(it.pg)}));
+  try{ const nm=await saveBytes(files,"LCXL3 replaced modes "+lastBackup.when+".zip"); say("Saved "+nm+": "+files.length+" mode"+(files.length>1?"s":"")+" as they were on the controller before your send of "+lastBackup.when.replace(/\./g,":").replace(/:(\d\d)$/,"")+"."); }catch(e){ say(e&&e.code==="declined"?"Save cancelled.":"Could not save: "+((e&&e.message)||e)+".",!(e&&e.code==="declined")); } };
+$("bUndo").onclick=()=>guard(async()=>{ if(!lastBackup) return; const its=lastBackup.items, sl=its.map(i=>i.slot).join(", ");
+  const c=await choose("Undo the last send?","This writes the previous contents back to slot "+sl+" on the controller.",[{label:"Restore slot "+sl,value:1,primary:true},{label:"Cancel",value:null}]); if(!c) return;
+  const diff=[]; for(const it of its){ say("Restoring slot "+it.slot+" …"); if(!(await writeSlot(it.slot,it.pg))) diff.push(it.slot); }
+  say(diff.length?"Restored, but the read-back differs for slot "+diff.join(", ")+".":"Slot "+sl+" restored to what it held before the last send.",diff.length>0); });
+
+$("bPush").onclick=()=>guard(async()=>{
+  const seen=new Set(), fad=new Set(), msgs=[];
+  for(const p of pages.slice(0,15)) for(const f of p.frames) for(const t of f.toks){ if(t.t!=="ctl") continue; const v=view(t), tv=targetOf(v), k=ccKey(v); if(tv==null) continue;
+    if(kind(t.id)==="fad"){ fad.add(k); continue; } if(seen.has(k)) continue; seen.add(k); msgs.push([0xB0|((v.glob?1:v.ch)-1),v.num,tv]); }
+  if(!msgs.length) throw new Error("no project values to send; open the MPC project first");
+  const onFad=[...fad].filter(k=>!seen.has(k)).length, unused=Object.keys(TARGETS).filter(k=>!seen.has(k)&&!fad.has(k)).length;
+  const c=await choose("Send "+msgs.length+" values?","The value of every encoder and button assignment in "+targetsFrom+" is sent to the controller. Faders are skipped: move them to their marks by hand.",[{label:"Send values",value:1,primary:true},{label:"Cancel",value:null}]); if(!c) return;
+  for(let i=0;i<msgs.length;i++){ dev.out.send(msgs[i]); live[((msgs[i][0]&15)+1)+":"+msgs[i][1]]=msgs[i][2]; if(i%8===7) await sleep(10); }
+  renderSurface(); const sk=[]; if(onFad) sk.push(onFad+" on faders (move those to their marks)"); if(unused) sk.push(unused+" that no mode uses");
+  say("Sent "+msgs.length+" value"+(msgs.length>1?"s":"")+" to the controller."+(sk.length?" Skipped "+sk.join(" and ")+".":"")); });
+$("bSaveOne").textContent="Save this mode ("+(HOSTED?".zip":".syx")+")"; $("bSaveAll").textContent="Save all modes (.zip)";
+if(HOSTED){ $("bConn").disabled=true; $("dState").textContent="Only available in the local copy of the editor"; }
+loadBackup();
+const restored=restoreSession();
+if(restored!==null){ sel=0x10; render(); say("Restored your last session"+(restored?" from "+restored.replace(/\./g,":").replace(/:(\d\d)$/,""):"")+". Edits not yet saved to a file are marked with a dot."); }
+else { pages=[...Array(15)].map((_,i)=>blankMode(i+1)); render(); say("Started with 15 empty modes. Open your own modes, or connect and read them from the controller"+(SAMPLE.length?", or load the MPC example set from the list on the left.":".")); }
+</script>
+</body>
+</html>

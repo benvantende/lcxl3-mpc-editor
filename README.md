@@ -1,0 +1,98 @@
+# LCXL3 Mode Editor
+
+A browser-based editor for the custom modes of the **Novation Launch Control XL 3**, built for using the controller with an **Akai MPC** (tested with an MPC Live III).
+
+It is one HTML file. There is nothing to install: open `LCXL3.html` in a Chromium-based browser, connect the controller over USB and edit.
+
+![The editor with 15 empty modes](docs/screenshot.png)
+
+## What it does
+
+- **Edit all 15 custom modes** on a drawing of the controller: label, message type (CC, note, program change or off), CC number, MIDI channel, value range, button behaviour (momentary or toggle), relative and bipolar encoders, and LED colours.
+- **Read and write the controller directly** over USB: read one slot or all 15, send one mode or all of them. Every send is read back and checked.
+- **Undo a send.** Before each send, the editor copies what was in the slots it overwrites. "Undo last send" puts it back, also after a reload; "Save replaced modes" saves it as a zip.
+- **Follow the controller's mode.** Selecting a mode in the editor switches the controller to it, and switching on the controller selects it in the editor.
+- **Show what the MPC does with each control.** Open an MPC project (`.xpj`) and the editor shows, per control, which MIDI Learn assignment it drives, with the value saved in the project (volume in dB, pan as left/right).
+- **Start a session in sync.** "Send project values" sends the saved values of every encoder and button assignment to the controller. Faders get a mark showing where to put them.
+- **Save and open sets** as `.syx` files or as a timestamped `.zip` of all 15 modes. The session is kept in the browser between visits.
+- **Mode 16 [Default]** is shown read-only, with the CCs listed in Novation's user guide (CC 13–52 on channel 16).
+
+## Requirements
+
+- **A Chromium-based browser:** Chrome, Edge, Brave, or Chrome on ChromeOS. The editor needs Web MIDI with SysEx, which Safari does not offer.
+- **The Launch Control XL 3 on USB**, with a cable that carries data (a charge-only cable lights the controller but shows no MIDI ports).
+- **Close Novation Components** while the editor is connected, so the two don't compete for the same port.
+
+Editing and saving files works without a controller.
+
+## Getting started
+
+1. Download `LCXL3.html` and open it in Chrome or Edge.
+2. Click **Connect** and allow MIDI access.
+3. Click **Read all 15 slots** to load what is on the controller.
+4. Click a control, change it in the panel on the right, then **Send this mode**.
+
+If the browser refuses MIDI for a page opened as a file, serve the folder instead:
+
+```sh
+python3 -m http.server 8000
+# then open http://localhost:8000/LCXL3.html
+```
+
+Browsers only allow MIDI on `localhost` or `https://`. Serving from another machine on your network over plain `http://` needs that address added under `chrome://flags/#unsafely-treat-insecure-origin-as-secure`.
+
+### Port menus
+
+After connecting, three menus appear. The editor picks them itself; they are not per-mode settings.
+
+| Menu | What it's for | Default |
+|---|---|---|
+| **MIDI in** | Where the editor listens: replies when reading slots, live fader and knob values. | The controller's main MIDI port, e.g. "LCXL3 1 MIDI" |
+| **MIDI out** | Where the editor sends from: reading and writing modes, "Send project values". | The same main MIDI port |
+| **Mode switch** | The controller's second (DAW) port: switches modes and follows the controller's mode. | The controller's DAW port, e.g. "LCXL3 1 DAW" |
+
+On ChromeOS and Linux both directions of a port carry the same name (for example "LCXL3 1 LCXL3 1 MIDI In" in both menus). That is expected.
+
+## Using it with an MPC
+
+- Connect the controller's USB to the computer running the editor, and its **MIDI Out** socket to an MPC **MIDI In** with a 5-pin cable.
+- On the controller, set each mode's **Output Port** to **All** or **DIN 1** (hold Shift, press Mode). This setting is stored on the controller, not in the mode data, so the editor cannot change it.
+- On the MPC, the controller arrives as "MIDI In A"; a DIN cable carries no device name.
+- To see what each control drives, copy the project's `.xpj` file from the MPC (controller mode over USB, or a USB stick or SD card) and open it in the editor. The editor only reads the project.
+- The MPC does not send changed values back out, so values changed on the MPC itself are not shown on the controller.
+
+## Limitations
+
+- The controller's **Output Port** and other per-mode MIDI settings are not part of the mode data and cannot be edited here.
+- **Mode 16** cannot be read from the controller; the editor shows the layout from Novation's user guide.
+- The colour swatches are an approximation of the controller's palette.
+- The protocol was not published by Novation; see [docs/protocol-notes.md](docs/protocol-notes.md) for what this editor relies on.
+
+## Building
+
+`LCXL3.html` is built from `src/editor.html` with Node.js 18 or newer, with no packages to install:
+
+```sh
+node tools/build.mjs                      # LCXL3.html with 15 empty modes
+node --test                               # run the tests
+```
+
+To embed your own example set and MPC project (for your own copy, not for publishing):
+
+```sh
+node tools/build.mjs --example path/to/syx-folder --project path/to/project.xpj --out my-LCXL3.html
+```
+
+The `example/` folder is ignored by git, so you can keep a personal set there.
+
+## Credits
+
+- The control record layout, the colour palette and the mode-switch messages follow [XL View](https://github.com/redemprez/XL-View) by redemprez (MIT). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- The SysEx read and write commands are also documented by the [audiocontrol](https://github.com/audiocontrol-org/audiocontrol) project (Apache-2.0); no code from it is used.
+- The Mode 16 layout comes from the Launch Control XL 3 user guide.
+
+Novation and Launch Control are trademarks of Focusrite Group PLC; Akai and MPC are trademarks of inMusic Brands. This project is not affiliated with either.
+
+## License
+
+[MIT](LICENSE)

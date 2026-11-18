@@ -1,0 +1,48 @@
+# Protocol notes
+
+Novation has not published the custom mode protocol of the Launch Control XL 3. This is what the editor relies on, from the projects credited in the README and from testing with a controller on firmware current in November 2026. Treat it as observed behaviour, not a specification.
+
+## Ports
+
+The controller shows two USB MIDI ports (plus its DIN sockets, when used as an interface):
+
+- **Main MIDI port:** custom mode data (SysEx) and the controls' CC messages.
+- **DAW port:** mode switching and mode reporting.
+
+## Custom mode data (main port)
+
+All messages start with `F0 00 20 29 02 15 05 00`.
+
+| Action | Message | Answer |
+|---|---|---|
+| Read half of a slot | `… 40 <half> <slot> F7` | `… 10 <half> …` with that half's data |
+| Write half of a slot | `… 45 <half> <slot> <data> F7` | `… 15 <half> …` |
+
+- `<slot>` is 0–14 for modes 1–15. `<half>` is `00` (encoders) or `03` (faders and buttons).
+- After the command bytes come `20 <length> <name>`, then records:
+  - `40+n <id> <n bytes>`: a control. `<id>` is `10`–`27` for the encoders, `28`–`2F` for the faders, `30`–`3F` for the buttons. The first byte is the message type (`01` note, `02` CC, `03` program change, `05`/`06`/`0A` 14-bit and NRPN, `0C` keystroke; no bytes means off).
+  - `60+n <id> <n bytes>`: that control's label.
+  - Records below `40` hold mode settings. The editor keeps them unchanged.
+- Answers trim trailing zero bytes from control records, so compare by meaning, not byte for byte.
+
+**Writes only land on the active slot.** Writing a slot that is not the controller's current mode was not acknowledged in testing. The editor therefore switches the controller to each slot before writing it and back afterwards.
+
+## Mode switching (DAW port)
+
+| Purpose | Message |
+|---|---|
+| Enable reporting | `9F 0B 7F` |
+| Switch to mode n | `B6 1E <v>` |
+| Ask for the current mode | `B7 1E 00` |
+| Report of the current mode | `B6 1E <v>` |
+
+`<v>` is 6–9 for modes 1–4 and 18–29 for modes 5–16.
+
+## Not in the mode data
+
+- **Output Port** (USB, DIN 1, DIN 2, All) and the other per-mode settings from the controller's Shift + Mode menu: reading a slot after changing Output Port gave identical bytes. These stay on the controller.
+- **Mode 16 [Default]** cannot be read. According to the user guide it sends CC 13–36 (encoders), 5–12 (faders) and 37–52 (buttons) on channel 16.
+
+## MPC projects
+
+An MPC `.xpj` file is gzip-compressed JSON. MIDI Learn assignments are in `data.midiLearnSettings.controls`; each has a `mapping` (channel, CC as `data1`) and a `control` with its `targetData` and last value (`controlValue`, 0–1). The editor only reads these.
