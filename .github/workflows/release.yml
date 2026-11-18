@@ -1,8 +1,15 @@
 name: Release
 
-# Pushing a tag such as v1.0.0 runs the tests and publishes a GitHub release
-# with LCXL3.html attached and the matching CHANGELOG section as its notes.
+# Publishes a GitHub release with LCXL3.html attached and the matching
+# CHANGELOG.md section as its notes. Two ways to start it:
+#  - Actions tab > Release > Run workflow, and enter a version such as 1.0.0
+#  - push a tag such as v1.0.0
 on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, as in CHANGELOG.md (for example 1.0.0)"
+        required: true
   push:
     tags: ["v*"]
 
@@ -21,12 +28,24 @@ jobs:
         run: node --test
       - name: Check that LCXL3.html builds
         run: node tools/build.mjs --out /tmp/LCXL3.html
+      - name: Work out the version
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          if [ -n "$INPUT_VERSION" ]; then version="${INPUT_VERSION#v}"; else version="${GITHUB_REF_NAME#v}"; fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
       - name: Release notes from CHANGELOG.md
         run: |
-          version="${GITHUB_REF_NAME#v}"
-          awk -v v="$version" '/^## /{p=($2==v)} p' CHANGELOG.md | tail -n +2 > notes.md
-          test -s notes.md || { echo "No CHANGELOG section for $version"; exit 1; }
+          awk -v v="$VERSION" '/^## /{p=($2==v)} p' CHANGELOG.md | tail -n +2 > notes.md
+          test -s notes.md || { echo "CHANGELOG.md has no section for $VERSION"; exit 1; }
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" LCXL3.html --title "LCXL3 Mode Editor $GITHUB_REF_NAME" --notes-file notes.md
+        run: |
+          tag="v$VERSION"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" LCXL3.html --clobber
+            gh release edit "$tag" --notes-file notes.md
+          else
+            gh release create "$tag" LCXL3.html --target "$GITHUB_SHA" --title "LCXL3 Mode Editor $tag" --notes-file notes.md
+          fi
