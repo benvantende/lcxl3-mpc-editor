@@ -10,3 +10,4 @@ First release.
 - Follow mode: the editor and the controller switch modes together.
 - Open an MPC project to see each control's MIDI Learn target and saved value; send those values to the controller.
 - Save and open single modes (`.syx`) and sets (timestamped `.zip`); session kept in the browser.
+- Step-by-step user guide with screenshots and troubleshooting.

@@ -31,8 +31,8 @@ You do not need to install anything.
 
 The whole editor is one file: `LCXL3.html`.
 
-1. On the repository's page on GitHub, click **`LCXL3.html`** in the file list.
-2. Click the **download** button (the arrow pointing down, top right of the file view). The file lands in your Downloads folder.
+1. Go to the [latest release](https://github.com/benvantende/lcxl3-mpc-editor/releases/latest) on GitHub.
+2. Under **Assets**, click **`LCXL3.html`**. The file lands in your Downloads folder.
 3. Open it in **Chrome or Edge**:
    - **Windows or macOS:** right-click the file, choose **Open with**, then Chrome or Edge.
    - **Chromebook:** open the **Files** app, go to **Downloads**, and double-click the file.

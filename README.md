@@ -4,11 +4,13 @@ A browser-based editor for the custom modes of the **Novation Launch Control XL 
 
 It is a single HTML file: there is nothing to install. Open `LCXL3.html` in Chrome or Edge, plug in the controller and start editing.
 
+> **Status:** tested with one Launch Control XL 3 and an MPC Live III. It works for me, but there are no guarantees: make a backup of your modes before sending anything (step 3 below).
+
 ![The editor with an MPC project opened](docs/images/07-mpc-project.png)
 
 ## Quick start
 
-1. Download [`LCXL3.html`](LCXL3.html) and open it in **Chrome** or **Edge** (or Chrome on a Chromebook).
+1. Download `LCXL3.html` from the [latest release](https://github.com/benvantende/lcxl3-mpc-editor/releases/latest) and open it in **Chrome** or **Edge** (or Chrome on a Chromebook).
 2. Plug in the controller with a USB cable that carries data, click **Connect** and allow MIDI.
 3. Click **Read all 15 slots**, then **Save all modes** to keep a backup.
 4. Click a control, change it on the right, and click **Send this mode**.

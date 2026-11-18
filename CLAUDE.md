@@ -49,4 +49,4 @@ node tools/build.mjs --example example/syx --project example/project.xpj --out m
 - A mode's Output Port (USB / DIN 1 / DIN 2 / All) is not in the mode data and cannot be set from the editor.
 - The MPC does not send changed values back out over MIDI. "Send project values" pushes the values saved in an `.xpj` instead.
 - Parked: editing MPC MIDI Learn assignments in the `.xpj` (only worth it for bulk changes such as keeping CC changes in step, copying pad assignments, or repairs).
-- Before making the repository public: create a 1.0.0 release with `LCXL3.html` attached.
+- Releases: add a section to `CHANGELOG.md`, then push a tag such as `v1.1.0`. The Release workflow tests, and publishes the release with `LCXL3.html` attached and that section as notes.

@@ -1,0 +1,32 @@
+name: Release
+
+# Pushing a tag such as v1.0.0 runs the tests and publishes a GitHub release
+# with LCXL3.html attached and the matching CHANGELOG section as its notes.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run tests
+        run: node --test
+      - name: Check that LCXL3.html builds
+        run: node tools/build.mjs --out /tmp/LCXL3.html
+      - name: Release notes from CHANGELOG.md
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '/^## /{p=($2==v)} p' CHANGELOG.md | tail -n +2 > notes.md
+          test -s notes.md || { echo "No CHANGELOG section for $version"; exit 1; }
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" LCXL3.html --title "LCXL3 Mode Editor $GITHUB_REF_NAME" --notes-file notes.md
