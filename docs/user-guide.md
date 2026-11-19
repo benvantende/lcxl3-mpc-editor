@@ -51,11 +51,11 @@ The small grey text next to the title, such as `version 2026-11-18 14:45`, tells
 3. In the editor, click **Connect** (top left, in the "Controller" row).
 4. The browser asks whether the page may use your MIDI devices. Click **Allow**.
 
-**You should see** a green dot and **Connected**, and three menus labelled **MIDI in**, **MIDI out** and **Mode switch**. The buttons in the row below become clickable.
+**You should see** a green dot and **Connected**. The buttons in the row below become clickable.
 
 ![The controller row after connecting](images/02-connected.png)
 
-The three menus are picked for you, and you normally never touch them. Hover over a label to see what it is for. If they show only "Midi Through", the computer does not see the controller: see [Troubleshooting](#10-troubleshooting).
+The editor picks the MIDI ports for you, and you normally never touch them. They are hidden behind the **⚙** button next to Connect: click it to show the three menus (**MIDI in**, **MIDI out** and **Mode switch**), and again to hide them. Hover over a label to see what it is for. If the editor can't find the controller, the menus open by themselves; if they show only "Midi Through", the computer does not see the controller: see [Troubleshooting](#10-troubleshooting).
 
 ## 4. Load what is on the controller
 
@@ -96,6 +96,10 @@ Changes in the editor stay in the editor until you send them. You can try things
    - **Minimum value / Maximum value:** the range it sends, normally 0 to 127.
    - **Button behaviour** (buttons only): **Momentary** sends "on" while held, **Toggle** switches on and off with each press.
    - **LED colour:** click a colour swatch.
+
+   **Several controls at once:** hold **Shift** and click more controls of the same kind (encoders, faders or buttons). The side panel then changes all of them together. Fields where they differ show **mixed**; leave those alone to keep each control's own value. Click a control without Shift to go back to one.
+
+   ![Four encoders selected with Shift-click](images/09-multi-select.png)
 3. Click **Send this mode to slot N**, and confirm in the dialog.
 
 ![Changing a knob's label](images/04-edit-control.png)
@@ -106,9 +110,9 @@ Changes in the editor stay in the editor until you send them. You can try things
 
 ![The message after a successful send](images/06-sent.png)
 
-**Made a mistake?** Click **Undo last send**: the slot gets back exactly what it had before. This still works after closing the editor, until your next send. **Save replaced modes** saves that previous version as a zip, if you want to keep it.
+**Made a mistake?** Click **Undo last send**: the slot gets back exactly what it had before. This still works after closing the editor, until your next send. To keep versions of your modes, use **Save this mode** or **Save all modes** (part 7).
 
-To send all 15 modes at once, use **Send all modes**. The controller steps through its modes while they are written, then returns to the mode you were on.
+To send all 15 modes at once, use **Send all modes**. The editor first checks each slot: slots that already hold the same mode are left alone, so only real changes are written. The controller steps through its modes while this happens, then returns to the mode you were on. The message tells you how many modes were sent and how many were already the same.
 
 ## 7. Save and open sets of modes
 
@@ -158,7 +162,7 @@ The editor can read an MPC project and show, for each control, what it drives an
    - save the project to a USB stick or SD card and move that to the computer.
 
    You only need the file ending in **`.xpj`**, not the folder next to it.
-2. In the editor, click **Open MPC project (.xpj)** and choose the file.
+2. In the editor, click **Load MPC project (.xpj)** and choose the file.
 
 **You should see** "Loaded N assigned CCs from …", and under each assigned control an orange **MPC** value. Click a control: the side panel lists what it drives in the MPC, with the value in plain terms (volume in dB, pan as left or right).
 
@@ -168,13 +172,12 @@ The editor only reads the project; it never changes it.
 
 ### 8.4 Start a session with matching values
 
-The controller remembers its own values per mode, which may not match your MPC project. To line them up:
+The controller remembers its own values per mode, which may not match your MPC project. Loading the project lines them up for you:
 
-1. Open the MPC project (8.3) and connect the controller (part 3).
-2. Click **Send project values**. All knob and button values from the project are sent to the controller.
-3. **Faders** can't be moved for you. Each fader has a mark at the position the project holds. Move the fader until its mark turns **green**, or until it shows **✓**.
+1. Load the MPC project (8.3). If the controller is connected, all knob and button values from the project are sent to it straight away. If it isn't connected yet, they are sent as soon as you click **Connect**.
+2. **Faders** can't be moved for you. Each fader has a mark at the position the project holds. Move the fader until its mark turns **green**, or until it shows **✓**.
 
-The MPC does not send its values back out, so if you change something on the MPC's own screen, the controller won't follow. Do step 2 again after loading a different project.
+Sending values only changes what the controller shows and sends from; it doesn't change your modes. The MPC does not send its values back out, so if you change something on the MPC's own screen, the controller won't follow. Load the project again to send its values once more.
 
 ## 9. Follow mode and Mode 16
 

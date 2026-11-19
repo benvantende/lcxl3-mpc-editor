@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 — 2026-11-19
+
+- Shift-click selects several encoders, faders or buttons; the side panel changes them all at once and shows "mixed" where they differ.
+- "Send all modes" and "Send this mode" skip slots that already hold the same mode, and report how many were sent. The copy for Undo is now read after switching to the slot, with a retry, which fixes "No copy could be read of slot …".
+- One "Load MPC project (.xpj)" button: loading a project also sends its values to the controller, straight away or as soon as it is connected. "Send project values" is gone.
+- "Save replaced modes" is gone; "Undo last send" stays. Use "Save this mode" or "Save all modes" to keep versions.
+- The MIDI port menus are hidden behind a ⚙ button next to Connect (they open by themselves if no controller port is found).
+- Narrower layout, so a 1200 px window with a scrollbar no longer scrolls sideways.
+
 ## 1.0.0 — 2026-11-18
 
 First release.

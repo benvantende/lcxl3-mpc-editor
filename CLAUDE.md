@@ -13,7 +13,7 @@ A single-file, dependency-free browser editor (`LCXL3.html`) for Novation Launch
 - Test: `node --test` (Node 18+, no packages). Commit `src/editor.html` and the rebuilt `LCXL3.html` together.
 - The code between `/*CORE-START*/` and `/*CORE-END*/` must stay free of the page (`document`, `window`), so the tests and the build can run it under Node.
 - No frameworks, no npm packages, no external scripts. The only external resource is the Google Fonts stylesheet, with system fonts as fallback.
-- Check the layout at 1200 px wide: the controller area must not scroll sideways.
+- Check the layout at 1200 px wide with a scrollbar (about 1185 px of page): the controller area must not scroll sideways. Three columns need at least 1122 px; below 1120 px the mode list moves above.
 
 ## Testing without the controller
 
@@ -47,6 +47,6 @@ node tools/build.mjs --example example/syx --project example/project.xpj --out m
 
 - Writes are only accepted for the controller's active slot; the editor switches slots before writing.
 - A mode's Output Port (USB / DIN 1 / DIN 2 / All) is not in the mode data and cannot be set from the editor.
-- The MPC does not send changed values back out over MIDI. "Send project values" pushes the values saved in an `.xpj` instead.
+- The MPC does not send changed values back out over MIDI. Loading an `.xpj` sends the values saved in it to the controller instead.
 - Parked: editing MPC MIDI Learn assignments in the `.xpj` (only worth it for bulk changes such as keeping CC changes in step, copying pad assignments, or repairs).
 - Releases: add a section to `CHANGELOG.md`, then run the Release workflow (Actions tab, Run workflow, version such as `1.1.0`) or push a tag such as `v1.1.0`. It tests, and publishes the release with `LCXL3.html` attached and that section as notes. Pushing tags from a Claude session on claude.ai was refused; ask the owner to run the workflow instead.

@@ -19,12 +19,12 @@ It is a single HTML file: there is nothing to install. Open `LCXL3.html` in Chro
 
 ## What it does
 
-- **Edit all 15 custom modes** on a drawing of the controller: label, message type (CC, note, program change or off), CC number, MIDI channel, value range, button behaviour (momentary or toggle), relative and bipolar encoders, and LED colours.
-- **Read and write the controller directly** over USB: read one slot or all 15, send one mode or all of them. Every send is read back and checked.
-- **Undo a send.** Before each send, the editor copies what was in the slots it overwrites. "Undo last send" puts it back, also after a reload; "Save replaced modes" saves it as a zip.
+- **Edit all 15 custom modes** on a drawing of the controller: label, message type (CC, note, program change or off), CC number, MIDI channel, value range, button behaviour (momentary or toggle), relative and bipolar encoders, and LED colours. Shift-click to change several controls at once.
+- **Read and write the controller directly** over USB: read one slot or all 15, send one mode or all of them. Slots that already hold the same mode are skipped, and every send is read back and checked.
+- **Undo a send.** Before each send, the editor copies what was in the slots it overwrites. "Undo last send" puts it back, also after a reload.
 - **Follow the controller's mode.** Selecting a mode in the editor switches the controller to it, and switching on the controller selects it in the editor.
-- **Show what the MPC does with each control.** Open an MPC project (`.xpj`) and the editor shows, per control, which MIDI Learn assignment it drives, with the value saved in the project (volume in dB, pan as left/right).
-- **Start a session in sync.** "Send project values" sends the saved values of every encoder and button assignment to the controller. Faders get a mark showing where to put them.
+- **Show what the MPC does with each control.** Load an MPC project (`.xpj`) and the editor shows, per control, which MIDI Learn assignment it drives, with the value saved in the project (volume in dB, pan as left/right).
+- **Start a session in sync.** Loading a project also sends the saved values of every encoder and button assignment to the controller (as soon as it is connected). Faders get a mark showing where to put them.
 - **Save and open sets** as `.syx` files or as a timestamped `.zip` of all 15 modes. The session is kept in the browser between visits.
 - **Mode 16 [Default]** is shown read-only, with the CCs listed in Novation's user guide (CC 13–52 on channel 16).
 
@@ -49,12 +49,12 @@ Browsers only allow MIDI on `localhost` or `https://`. Serving from another mach
 
 ### Port menus
 
-After connecting, three menus appear. The editor picks them itself; they are not per-mode settings.
+The editor picks the ports itself; they are not per-mode settings. Click **⚙** next to Connect to show or hide the three menus. They open by themselves if no Launch Control XL 3 port is found.
 
 | Menu | What it's for | Default |
 |---|---|---|
 | **MIDI in** | Where the editor listens: replies when reading slots, live fader and knob values. | The controller's main MIDI port, e.g. "LCXL3 1 MIDI" |
-| **MIDI out** | Where the editor sends from: reading and writing modes, "Send project values". | The same main MIDI port |
+| **MIDI out** | Where the editor sends from: reading and writing modes, and the values of a loaded MPC project. | The same main MIDI port |
 | **Mode switch** | The controller's second (DAW) port: switches modes and follows the controller's mode. | The controller's DAW port, e.g. "LCXL3 1 DAW" |
 
 On ChromeOS and Linux both directions of a port carry the same name (for example "LCXL3 1 LCXL3 1 MIDI In" in both menus). That is expected.
@@ -64,7 +64,7 @@ On ChromeOS and Linux both directions of a port carry the same name (for example
 - Connect the controller's USB to the computer running the editor, and its **MIDI Out** socket to an MPC **MIDI In** with a 5-pin cable.
 - On the controller, set each mode's **Output Port** to **All** or **DIN 1** (hold Shift, press Mode). This setting is stored on the controller, not in the mode data, so the editor cannot change it.
 - On the MPC, the controller arrives as "MIDI In A"; a DIN cable carries no device name.
-- To see what each control drives, copy the project's `.xpj` file from the MPC (controller mode over USB, or a USB stick or SD card) and open it in the editor. The editor only reads the project.
+- To see what each control drives, copy the project's `.xpj` file from the MPC (controller mode over USB, or a USB stick or SD card) and load it in the editor. The editor only reads the project.
 - The MPC does not send changed values back out, so values changed on the MPC itself are not shown on the controller.
 
 ## Limitations

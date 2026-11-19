@@ -33,17 +33,19 @@ header h1{font-size:16px;font-weight:600;margin:0 12px 0 0;letter-spacing:.02em}
 .bar select{background:#0d0e10;border:1px solid var(--line);border-radius:5px;padding:5px 6px;max-width:190px}
 .bar .pl{margin-left:6px}
 .bar .brk{flex-basis:100%;height:0}
+#ports{display:contents}
+.bar .ico{font-size:15px;line-height:1;padding:5px 9px}
 .bar label{font-size:12.5px;color:var(--muted);display:flex;gap:5px;align-items:center}
 .dot{width:9px;height:9px;border-radius:50%;background:#555;display:inline-block}
 .dot.on{background:var(--ok);box-shadow:0 0 6px var(--ok)}
 #status{padding:8px 16px;min-height:36px;color:var(--accent);font-size:14px;font-weight:500;background:#211b0b;border-bottom:1px solid var(--line)}
 #status.err{color:var(--warn);background:#2a1712}
-main{display:grid;grid-template-columns:180px minmax(0,1fr) 310px;gap:14px;padding:14px 16px;align-items:start}
-@media (max-width:1150px){main{grid-template-columns:minmax(0,1fr) 310px}#pages{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}#pages h2{width:100%}}
+main{display:grid;grid-template-columns:180px minmax(0,1fr) 290px;gap:12px;padding:14px 14px;align-items:start}
+@media (max-width:1120px){main{grid-template-columns:minmax(0,1fr) 290px}#pages{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}#pages h2{width:100%}}
 @media (max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
 h2{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0 0 8px;font-weight:600}
 #pages button{display:flex;gap:8px;width:100%;text-align:left;margin-bottom:4px;align-items:baseline}
-@media (max-width:1150px){#pages button{width:auto;margin:0}}
+@media (max-width:1120px){#pages button{width:auto;margin:0}}
 #pages button[aria-current="true"]{border-color:var(--accent);background:#2f2a1c}
 #pages button.mini{font-size:12.5px;color:var(--muted);justify-content:center}
 #pages button.mini:first-of-type{margin-top:12px}
@@ -57,7 +59,7 @@ h2{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--mute
 .pagetools input{font-family:var(--mono);width:19ch}
 .devwrap{overflow-x:auto}
 /* controller surface */
-#device{min-width:620px;background:#0b0c0d;border:1px solid #2b2e33;border-radius:10px;padding:18px 18px 20px;box-shadow:inset 0 1px 0 #2a2d31,0 8px 24px #0008}
+#device{min-width:600px;background:#0b0c0d;border:1px solid #2b2e33;border-radius:10px;padding:18px 18px 20px;box-shadow:inset 0 1px 0 #2a2d31,0 8px 24px #0008}
 .drow{display:block}
 .drow+.drow{margin-top:8px}
 .drow.gap{margin-top:16px;padding-top:14px;border-top:1px solid #1d1f22}
@@ -122,7 +124,7 @@ dialog .btns{display:grid;gap:8px}
 <header>
   <h1>LCXL3 Mode Editor</h1><span class="build" title="Version of this editor">__BUILD__</span>
   <button id="bOpen" type="button">Open modes (.syx or .zip)</button>
-  <button id="bProj" type="button">Open MPC project (.xpj)</button>
+  <button id="bProj" type="button" title="Shows what each control drives in the MPC project and its saved value. When the controller is connected, those values are also sent to it, so its screen and LEDs start where the project is. The project file itself is never changed.">Load MPC project (.xpj)</button>
   <input id="fSyx" class="hid" type="file" accept=".syx,.zip" multiple tabindex="-1" aria-hidden="true">
   <input id="fProj" class="hid" type="file" accept=".xpj" tabindex="-1" aria-hidden="true">
   <span class="sp"></span>
@@ -132,16 +134,15 @@ dialog .btns{display:grid;gap:8px}
 <div class="bar" id="devbar">
   <span class="t">Controller</span><span class="dot" id="dDot"></span><span id="dState">Not connected</span>
   <button id="bConn" type="button">Connect</button>
-  <label class="pl" for="sIn" hidden title="Where the editor listens: the controller’s replies when reading slots, and the live fader and knob values. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode.">MIDI in</label><select id="sIn" hidden title="Where the editor listens: the controller’s replies when reading slots, and the live fader and knob values. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode."></select><label class="pl" for="sOut" hidden title="Where the editor sends from: reading and writing modes, and “Send project values”. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode.">MIDI out</label><select id="sOut" hidden title="Where the editor sends from: reading and writing modes, and “Send project values”. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode."></select><label class="pl" for="sDaw" hidden title="The controller’s second (DAW) port: switches modes and follows the mode you pick on the controller. Default: the controller’s DAW port (for example “LCXL3 1 DAW”). Not per mode.">Mode switch</label><select id="sDaw" hidden title="The controller’s second (DAW) port: switches modes and follows the mode you pick on the controller. Default: the controller’s DAW port (for example “LCXL3 1 DAW”). Not per mode."></select>
+  <button id="bPorts" class="ico" type="button" hidden aria-expanded="false" aria-controls="ports" title="Show MIDI ports" aria-label="Show MIDI ports">⚙</button>
+  <span id="ports" hidden><label class="pl" for="sIn" title="Where the editor listens: the controller’s replies when reading slots, and the live fader and knob values. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode.">MIDI in</label><select id="sIn" title="Where the editor listens: the controller’s replies when reading slots, and the live fader and knob values. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode."></select><label class="pl" for="sOut" title="Where the editor sends from: reading and writing modes, and the values of a loaded MPC project. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode.">MIDI out</label><select id="sOut" title="Where the editor sends from: reading and writing modes, and the values of a loaded MPC project. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode."></select><label class="pl" for="sDaw" title="The controller’s second (DAW) port: switches modes and follows the mode you pick on the controller. Default: the controller’s DAW port (for example “LCXL3 1 DAW”). Not per mode.">Mode switch</label><select id="sDaw" title="The controller’s second (DAW) port: switches modes and follows the mode you pick on the controller. Default: the controller’s DAW port (for example “LCXL3 1 DAW”). Not per mode."></select></span>
   <label for="cFollow" title="With the box ticked, clicking a mode in the Mode Select list also switches the controller to that mode. Untick it to browse and edit modes in the editor without the controller changing, for example while you’re playing."><input id="cFollow" type="checkbox" checked> Follow mode</label>
   <span class="brk"></span>
   <button id="bReadAll" type="button" disabled>Read all 15 slots</button>
   <button id="bReadOne" type="button" disabled>Read one slot</button>
   <button id="bSendOne" type="button" disabled>Send this mode</button>
   <button id="bSendAll" type="button" disabled>Send all modes</button>
-  <button id="bPush" type="button" disabled>Send project values</button>
   <button id="bUndo" type="button" disabled>Undo last send</button>
-  <button id="bSaveBk" type="button" disabled title="Every send first copies what was on the controller in the slots it overwrites. This saves that copy as a zip file. “Undo last send” writes the same copy back to the controller. The copy is replaced by your next send.">Save replaced modes</button>
 </div>
 <div id="status" role="status" aria-live="polite"></div>
 <main>
@@ -294,7 +295,7 @@ function projectTargets(data){
 const SAMPLE=/*__PAGES__*/[];
 const EX_TARGETS=/*__TARGETS__*/{}, EX_FROM=/*__TARGETS_FROM__*/"";
 let TARGETS={}, targetsFrom="";
-let pages=[], cur=0, sel=0x10, busy=false, onDefault=false;
+let pages=[], cur=0, sel=0x10, multi=[], busy=false, onDefault=false, pushPending=false;
 const HOSTED=!!(window.claude&&window.claude.use);
 const $=id=>document.getElementById(id);
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -324,7 +325,7 @@ function blankMode(n){
 async function swapSet(title,fn,done){
   const n=pages.filter(p=>p.dirty).length;
   const c=await choose(title,"This replaces all "+pages.length+" modes now open in the editor."+(n?" "+n+" of them "+(n>1?"have":"has")+" edits that are not saved to a file and will be lost.":"")+" The controller is not changed.",[{label:"Replace all modes",value:1},{label:"Cancel",value:null,primary:true}]); if(!c) return;
-  fn(); cur=0; sel=0x10; onDefault=false; for(const k in live) delete live[k]; render(); say(done);
+  fn(); cur=0; sel=0x10; multi=[]; onDefault=false; for(const k in live) delete live[k]; render(); say(done);
 }
 const SKEY="lcxl3-session", toB64=u=>{ let s=""; for(let i=0;i<u.length;i++) s+=String.fromCharCode(u[i]); return btoa(s); };
 let sessTimer=0;
@@ -334,7 +335,7 @@ function restoreSession(){
     pages=j.pages.map(x=>{ const pg=parseSyx(b64(x.d)); pg.orig=b64(x.o); pg.dirty=!!x.dirty; pg.src=x.src||""; return pg; });
     fillTo15(); cur=Math.min(j.cur||0,14); TARGETS=j.targets||{}; targetsFrom=j.targetsFrom||""; return j.when||""; }catch(e){ return null; }
 }
-function loadSet(list){ onDefault=false; pages=sortSet(list).map(mk); fillTo15(); cur=0; sel=0x10; render(); }
+function loadSet(list){ onDefault=false; pages=sortSet(list).map(mk); fillTo15(); cur=0; sel=0x10; multi=[]; render(); }
 let DEF16=null;
 function default16(){ if(DEF16) return DEF16; const pg=blankMode(16); pg.name="Mode 16 [Default]";
   const btnCol=[53,49,45,41,37,33,29,25];
@@ -368,7 +369,7 @@ function renderPages(){
   queueSession();
 }
 function ctlButton(id){
-  const p=pg(), t=findCtl(p,id), b=document.createElement("button"); b.type="button"; b.className="ctl"; b.id="c"+id; b.setAttribute("aria-pressed",id===sel);
+  const p=pg(), t=findCtl(p,id), b=document.createElement("button"); b.type="button"; b.className="ctl"; b.id="c"+id; b.setAttribute("aria-pressed",selIds().includes(id));
   if(!t){ b.disabled=true; b.textContent="–"; return b; }
   const k=kind(id), v=view(t); if(!v.type) b.classList.add("off");
   const tv=targetOf(v), key=ccKey(v), lv=key!=null&&live[key]!=null?live[key]:null, shown=lv!=null?lv:tv;
@@ -384,8 +385,18 @@ function ctlButton(id){
     if(lv!=null){ const n=document.createElement("span"), ok=Math.abs(lv-tv)<=1; n.className=ok?"ok":"now"; n.textContent=ok?" ✓":" · now "+lv; vl.appendChild(n); } }
   else if(lv!=null) vl.textContent="now "+lv;
   b.appendChild(vl);
-  b.onclick=()=>{ sel=id; renderDevice(); renderInsp(); };
+  b.onclick=e=>pick(id,e.shiftKey);
   return b;
+}
+function selIds(){ return multi.length?multi:[sel]; }
+// Click selects one control; Shift-click adds or removes controls of the same kind.
+function pick(id,add){
+  const now=selIds();
+  if(!add||onDefault){ multi=[]; sel=id; }
+  else if(kind(id)!==kind(now[0])){ multi=[]; sel=id; say("Shift-click selects several controls of one kind: encoders, faders or buttons."); }
+  else if(now.includes(id)){ if(now.length>1){ const r=now.filter(x=>x!==id); sel=r[r.length-1]; multi=r.length>1?r:[]; } }
+  else { multi=[...now,id]; sel=id; }
+  renderDevice(); renderInsp();
 }
 function renderDevice(){
   const p=pg(), pt=$("ptools");
@@ -397,7 +408,7 @@ function renderDevice(){
   const mv=d=>{ const j=cur+d; if(j<0||j>=pages.length) return; [pages[cur],pages[j]]=[pages[j],pages[cur]]; cur=j; render(); say("Mode moved to slot "+(j+1)+". Saved file names and controller slots follow this number."); };
   $("bUp").onclick=()=>mv(-1); $("bDown").onclick=()=>mv(1);
   $("bClr").onclick=()=>{ if(onDefault){ say("Mode 16 is the controller’s built-in default mode, so it can’t be cleared.",true); return; }
-    const b=blankMode(cur+1); b.orig=p.orig; b.src=p.src; b.dirty=true; pages[cur]=b; sel=0x10; render(); say("Mode "+(cur+1)+" cleared: every control is back to a plain CC with no label. Use Revert mode to undo, or send it to the controller to apply."); };
+    const b=blankMode(cur+1); b.orig=p.orig; b.src=p.src; b.dirty=true; pages[cur]=b; sel=0x10; multi=[]; render(); say("Mode "+(cur+1)+" cleared: every control is back to a plain CC with no label. Use Revert mode to undo, or send it to the controller to apply."); };
   if(onDefault){ for(const el of pt.querySelectorAll("input,select,button")) if(el.id!=="bClr") el.disabled=true; }
   renderSurface();
 }
@@ -409,55 +420,66 @@ function renderSurface(){
   [0x10,0x18,0x20,0x28,0x30,0x38].forEach((base,r)=>{ const row=document.createElement("div"); row.className="drow"+(r===3||r===4?" gap":"");
     const cells=document.createElement("div"); cells.className="cells"; for(let i=0;i<8;i++) cells.appendChild(ctlButton(base+i)); row.appendChild(cells); dv.appendChild(row); });
 }
-function swatches(host,t,idx,labelText,full){
+function swatches(host,ts,idx,labelText,full){
   const f=document.createElement("div"); f.className="f"; const k=document.createElement("span"); k.className="k"; k.textContent=labelText; f.appendChild(k);
-  const set=v=>{ t.p[idx]=Math.max(0,Math.min(127,v|0)); touch(); renderDevice(); renderInsp(); };
-  const sw=i=>{ const b=document.createElement("button"); b.type="button"; paint(b,i); b.setAttribute("aria-label","palette "+i); b.setAttribute("aria-pressed",t.p[idx]===i); b.onclick=()=>set(i); return b; };
+  const now=ts.every(t=>t.p[idx]===ts[0].p[idx])?ts[0].p[idx]:null;
+  const set=v=>{ for(const t of ts) t.p[idx]=Math.max(0,Math.min(127,v|0)); touch(); renderDevice(); renderInsp(); };
+  const sw=i=>{ const b=document.createElement("button"); b.type="button"; paint(b,i); b.setAttribute("aria-label","palette "+i); b.setAttribute("aria-pressed",now===i); b.onclick=()=>set(i); return b; };
   const g=document.createElement("div"); g.className="grey"; for(const i of full?[0,1,2,3]:[0,3]) g.appendChild(sw(i));
-  const n=document.createElement("input"); n.type="number"; n.min=0; n.max=127; n.value=t.p[idx]; n.id="iCol"+idx; n.setAttribute("aria-label",labelText+", palette number"); n.onchange=()=>set(+n.value); g.appendChild(n); f.appendChild(g);
+  const n=document.createElement("input"); n.type="number"; n.min=0; n.max=127; n.value=now==null?"":now; if(now==null) n.placeholder="mixed"; n.id="iCol"+idx; n.setAttribute("aria-label",labelText+", palette number"); n.onchange=()=>{ if(n.value!=="") set(+n.value); }; g.appendChild(n); f.appendChild(g);
   const s=document.createElement("div"); s.className="sw"; for(const v of full?[0,1,2,3]:[1]) for(const col of HUECOLS) s.appendChild(sw(col[v])); f.appendChild(s); host.appendChild(f);
 }
 function field(host,label,id,el){ const f=document.createElement("div"); f.className="f"; const l=document.createElement("label"); l.htmlFor=id; l.textContent=label; el.id=id; f.append(l,el); host.appendChild(f); return el; }
 function numIn(v,max){ const n=document.createElement("input"); n.type="number"; n.min=0; n.max=max; n.value=v; return n; }
-function check(host,label,id,on,fn){ const l=document.createElement("label"); l.className="chk"; l.htmlFor=id; const c=document.createElement("input"); c.type="checkbox"; c.id=id; c.checked=on; c.onchange=()=>fn(c.checked); l.append(c,document.createTextNode(label)); host.appendChild(l); }
+function check(host,label,id,on,fn,mixed){ const l=document.createElement("label"); l.className="chk"; l.htmlFor=id; const c=document.createElement("input"); c.type="checkbox"; c.id=id; c.checked=!!on; c.indeterminate=!!mixed; c.onchange=()=>fn(c.checked); l.append(c,document.createTextNode(label)); host.appendChild(l); }
 function renderInsp(){
-
-  const a=$("insp"), p=pg(), t=findCtl(p,sel); a.innerHTML=""; if(!t) return;
-  const k=kind(sel), names={enc:"Encoder",fad:"Fader",btn:"Button"}, row=k==="enc"?["top","middle","bottom"][(sel-0x10)>>3]+" row ":k==="btn"?["upper","lower"][(sel-0x30)>>3]+" row ":"";
-  const h=document.createElement("h2"); h.textContent=names[k]+" · "+row+((sel&7)+1); a.appendChild(h);
-  const v=view(t), again=()=>{ touch(); renderDevice(); renderInsp(); }, clamp=(x,m)=>Math.max(0,Math.min(m,x|0));
-  const lab=document.createElement("input"); lab.type="text"; lab.maxLength=31; lab.spellcheck=false; lab.value=getLabel(p,sel); field(a,"Label on the controller display","iLab",lab);
-  lab.oninput=e=>{ setLabel(p,sel,e.target.value); touch(); const o=$("c"+sel).querySelector(".lab"), x=e.target.value.trim(); o.textContent=x||"no label"; o.classList.toggle("empty",!x); };
+  const a=$("insp"), p=pg(); a.innerHTML="";
+  const ids=selIds().filter(id=>findCtl(p,id)); if(!ids.length) return;
+  const ts=ids.map(id=>findCtl(p,id)), vs=ts.map(view), one=ids.length===1, id0=ids[0], t=ts[0], v=vs[0];
+  const MIX={}, same=f=>{ const x=f(vs[0]); return vs.every(w=>f(w)===x)?x:MIX; };
+  const k=kind(id0), names={enc:"Encoder",fad:"Fader",btn:"Button"}, plural={enc:"encoders",fad:"faders",btn:"buttons"};
+  const row=k==="enc"?["top","middle","bottom"][(id0-0x10)>>3]+" row ":k==="btn"?["upper","lower"][(id0-0x30)>>3]+" row ":"";
+  const h=document.createElement("h2"); h.textContent=one?names[k]+" · "+row+((id0&7)+1):ids.length+" "+plural[k]+" selected"; a.appendChild(h);
+  const again=()=>{ touch(); renderDevice(); renderInsp(); }, clamp=(x,m)=>Math.max(0,Math.min(m,x|0));
+  const each=fn=>{ ts.forEach((tt,i)=>fn(tt,ids[i])); again(); };
+  const mixOpt=(sel,val)=>{ if(val===MIX){ sel.add(new Option("— mixed —",""),0); sel.value=""; } else sel.value=val; };
+  const num=(val,max)=>{ const n=numIn(val===MIX?"":val,max); if(val===MIX) n.placeholder="mixed"; return n; };
+  if(one){
+    const lab=document.createElement("input"); lab.type="text"; lab.maxLength=31; lab.spellcheck=false; lab.value=getLabel(p,id0); field(a,"Label on the controller display","iLab",lab);
+    lab.oninput=e=>{ setLabel(p,id0,e.target.value); touch(); const o=$("c"+id0).querySelector(".lab"), x=e.target.value.trim(); o.textContent=x||"no label"; o.classList.toggle("empty",!x); };
+  } else { const n=document.createElement("p"); n.className="note"; n.style.margin="0 0 12px"; n.textContent="Changes apply to all selected controls; “mixed” means they differ. Shift-click a control to add or remove it, click without Shift to select just one."; a.appendChild(n); }
+  const editable=x=>[0,1,2,3].includes(x), T=same(w=>w.type);
   const ty=document.createElement("select"); ty.add(new Option("Off (sends nothing)",0)); ty.add(new Option("CC",2)); if(k==="btn") ty.add(new Option("Note",1)); ty.add(new Option("Program change",3));
-  const editable=[0,1,2,3].includes(v.type); if(!editable) ty.add(new Option((TYPES[v.type]||"Type "+v.type)+" (kept as is)",v.type)); ty.value=v.type; field(a,"Message","iType",ty);
-  ty.onchange=()=>{ t.p=newPayload(sel,+ty.value,t.p); again(); };
-  if(v.type&&editable){
+  if(T!==MIX&&!editable(T)) ty.add(new Option((TYPES[T]||"Type "+T)+" (kept as is)",T)); mixOpt(ty,T); field(a,"Message","iType",ty);
+  ty.onchange=()=>{ if(ty.value!=="") each((tt,id)=>{ tt.p=newPayload(id,+ty.value,tt.p); }); };
+  if(T!==MIX&&T&&editable(T)){
     const two=document.createElement("div"); two.className="two"; a.appendChild(two);
-    const num=field(two,v.type===2?"CC number":v.type===1?"Note number":"Program (fixed by range)","iNum",numIn(v.type===3?v.hi:v.num,127));
-    if(v.type===3) num.disabled=true; else num.onchange=()=>{ t.p[v.type===1?7:6]=clamp(num.value,127); again(); };
-    const ch=document.createElement("select"); ch.add(new Option("Global (controller setting)","g")); for(let c=1;c<=16;c++) ch.add(new Option(c,c)); ch.value=v.glob?"g":v.ch; field(two,"MIDI channel","iCh",ch);
-    ch.onchange=()=>{ if(ch.value==="g"){ t.p[4]|=64; t.p[3]=(t.p[3]&0xf0)|1; } else { t.p[4]&=~64; t.p[3]=(t.p[3]&0xf0)|(+ch.value-1); } again(); };
+    const nm=field(two,T===2?"CC number":T===1?"Note number":"Program (fixed by range)","iNum",num(same(w=>T===3?w.hi:w.num),127));
+    if(T===3) nm.disabled=true; else nm.onchange=()=>{ if(nm.value!=="") each(tt=>{ tt.p[T===1?7:6]=clamp(nm.value,127); }); };
+    const ch=document.createElement("select"); ch.add(new Option("Global (controller setting)","g")); for(let c=1;c<=16;c++) ch.add(new Option(c,c)); mixOpt(ch,same(w=>w.glob?"g":String(w.ch))); field(two,"MIDI channel","iCh",ch);
+    ch.onchange=()=>{ if(ch.value==="") return; each(tt=>{ if(ch.value==="g"){ tt.p[4]|=64; tt.p[3]=(tt.p[3]&0xf0)|1; } else { tt.p[4]&=~64; tt.p[3]=(tt.p[3]&0xf0)|(+ch.value-1); } }); };
     if(k!=="enc"){ const be=document.createElement("select"); const o=k==="btn"?[["Momentary (on while held)",0],["Toggle (press on, press off)",2]]:[["Use the controller setting",0],["Pickup",1],["Jump",2]];
-      for(const [n,x] of o) be.add(new Option(n,x)); const curB=v.type===1?v.beh&2:v.beh; if(!o.some(x=>x[1]===curB)) be.add(new Option("Other ("+curB+")",curB)); be.value=curB; field(a,k==="btn"?"Button behaviour":"Fader behaviour","iBeh",be);
-      be.onchange=()=>{ const b=+be.value|(v.type===1?1:0); t.p[3]=(t.p[3]&0x0f)|(b<<4); again(); }; }
-    if(v.type===1){ const ve=field(a,"Velocity","iVel",numIn(v.vel,127)); ve.onchange=()=>{ t.p[6]=clamp(ve.value,127); again(); }; }
+      for(const [n,x] of o) be.add(new Option(n,x)); const B=same(w=>T===1?w.beh&2:w.beh); if(B!==MIX&&!o.some(x=>x[1]===B)) be.add(new Option("Other ("+B+")",B)); mixOpt(be,B===MIX?MIX:String(B)); field(a,k==="btn"?"Button behaviour":"Fader behaviour","iBeh",be);
+      be.onchange=()=>{ if(be.value==="") return; const b=+be.value|(T===1?1:0); each(tt=>{ tt.p[3]=(tt.p[3]&0x0f)|(b<<4); }); }; }
+    if(T===1){ const ve=field(a,"Velocity","iVel",num(same(w=>w.vel),127)); ve.onchange=()=>{ if(ve.value!=="") each(tt=>{ tt.p[6]=clamp(ve.value,127); }); }; }
     else{ const tw=document.createElement("div"); tw.className="two"; a.appendChild(tw);
-      const lo=field(tw,v.type===3?"First program":k==="btn"?"Value when off":"Minimum value","iLo",numIn(v.lo,127)), hi=field(tw,v.type===3?"Last program":k==="btn"?"Value when on":"Maximum value","iHi",numIn(v.hi,127));
-      lo.onchange=()=>{ t.p[8]=clamp(lo.value,127); again(); }; hi.onchange=()=>{ t.p[7]=clamp(hi.value,127); again(); };
-      if(v.rel) lo.disabled=hi.disabled=true; }
-    if(k==="enc"&&v.type===2) check(a,"Relative CC (sends turn direction, not position)","iRel",v.rel,on=>{ t.p[4]=on?t.p[4]|2:t.p[4]&~2; again(); });
-    if(k!=="btn"&&v.type!==1) check(a,"Bipolar range (centre is zero)","iBip",v.bip,on=>{ t.p[4]=on?t.p[4]|1:t.p[4]&~1; again(); });
-    if(k!=="fad"&&v.type!==1) check(a,"LED feedback","iFb",!v.ledOff,on=>{ t.p[4]=on?t.p[4]&~32:t.p[4]|32; again(); });
-    if(k==="enc") swatches(a,t,1,"LED colour",false);
-    if(k==="btn"){ swatches(a,t,1,"LED colour when off (left half of the strip)",true); swatches(a,t,2,"LED colour when on (right half)",true); }
+      const lo=field(tw,T===3?"First program":k==="btn"?"Value when off":"Minimum value","iLo",num(same(w=>w.lo),127)), hi=field(tw,T===3?"Last program":k==="btn"?"Value when on":"Maximum value","iHi",num(same(w=>w.hi),127));
+      lo.onchange=()=>{ if(lo.value!=="") each(tt=>{ tt.p[8]=clamp(lo.value,127); }); }; hi.onchange=()=>{ if(hi.value!=="") each(tt=>{ tt.p[7]=clamp(hi.value,127); }); };
+      if(vs.some(w=>w.rel)) lo.disabled=hi.disabled=true; }
+    const flag=(label,id,key,bit,invert)=>{ const F=same(w=>w[key]); check(a,label,id,F===MIX?false:(invert?!F:F),on=>each(tt=>{ const set=invert?!on:on; tt.p[4]=set?tt.p[4]|bit:tt.p[4]&~bit; }),F===MIX); };
+    if(k==="enc"&&T===2) flag("Relative CC (sends turn direction, not position)","iRel","rel",2);
+    if(k!=="btn"&&T!==1) flag("Bipolar range (centre is zero)","iBip","bip",1);
+    if(k!=="fad"&&T!==1) flag("LED feedback","iFb","ledOff",32,true);
+    if(k==="enc") swatches(a,ts,1,"LED colour",false);
+    if(k==="btn"){ swatches(a,ts,1,"LED colour when off (left half of the strip)",true); swatches(a,ts,2,"LED colour when on (right half)",true); }
   }
-  if(v.type===2){ const f=document.createElement("div"); f.className="f"; const kk=document.createElement("span"); kk.className="k"; kk.textContent="In the MPC project"; f.appendChild(kk);
+  if(one&&v.type===2){ const f=document.createElement("div"); f.className="f"; const kk=document.createElement("span"); kk.className="k"; kk.textContent="In the MPC project"; f.appendChild(kk);
     const tg=TARGETS[(v.glob?1:v.ch)+":"+v.num];
     if(tg&&tg.length){ const ul=document.createElement("ul"); ul.className="tg"; for(const o of tg){ const li=document.createElement("li"); li.textContent=o.s+" — "+Math.round(o.v*127)+" · "+unit(o); ul.appendChild(li);} f.appendChild(ul); }
-    else { const d=document.createElement("div"); d.textContent=!targetsFrom?"No MPC project is open.":"Nothing is assigned to CC "+v.num+" on channel "+(v.glob?"1 (assumed for Global)":v.ch)+"."; f.appendChild(d); }
+    else { const d=document.createElement("div"); d.textContent=!targetsFrom?"No MPC project is loaded.":"Nothing is assigned to CC "+v.num+" on channel "+(v.glob?"1 (assumed for Global)":v.ch)+"."; f.appendChild(d); }
     a.appendChild(f); }
-  const r=document.createElement("div"); r.className="f"; r.innerHTML='<span class="k">Raw record</span><span class="raw"></span>'; r.querySelector(".raw").textContent=[0x40+t.p.length,t.id,...t.p].map(x=>x.toString(16).padStart(2,"0")).join(" "); a.appendChild(r);
-  const n=document.createElement("p"); n.className="note"; n.textContent=(targetsFrom?"Targets and values come from "+targetsFrom+", as it was last saved. ":"Open an MPC project to see what each control drives. ")+"Colours are a preview of the Novation palette."; a.appendChild(n); lockInsp();
+  if(one){ const r=document.createElement("div"); r.className="f"; r.innerHTML='<span class="k">Raw record</span><span class="raw"></span>'; r.querySelector(".raw").textContent=[0x40+t.p.length,t.id,...t.p].map(x=>x.toString(16).padStart(2,"0")).join(" "); a.appendChild(r); }
+  const n=document.createElement("p"); n.className="note"; n.textContent=(targetsFrom?"Targets and values come from "+targetsFrom+", as it was last saved. ":"Load an MPC project to see what each control drives. ")+(one?"Shift-click other controls to change several at once. ":"")+"Colours are a preview of the Novation palette."; a.appendChild(n); lockInsp();
 }
 function render(){ renderPages(); renderDevice(); renderInsp(); devButtons(); }
 function lockInsp(){ const a=$("insp"); a.classList.toggle("ro",onDefault); if(!onDefault) return;
@@ -483,7 +505,7 @@ async function place(list,skipped,what,at){
   opts.push({label:one?"Replace all modes (this one in slot 1, the rest empty)":"Replace all modes"+(n<15?" (slots "+(n+1)+"–15 empty)":""),value:"all",primary:!one&&n>=15},{label:"Cancel",value:null});
   const c=await choose("Where should this go?",what+" replaces modes in the editor. Nothing is sent to the controller until you send it.",opts); if(!c) return;
   onDefault=false;
-  if(c==="some"){ const fs=sortSet(list).slice(0,cnt); fs.forEach((f,k)=>{ const p=mk(f); p.dirty=true; pages[(one?at:start)+k]=p; }); cur=one?at:start; sel=0x10; render();
+  if(c==="some"){ const fs=sortSet(list).slice(0,cnt); fs.forEach((f,k)=>{ const p=mk(f); p.dirty=true; pages[(one?at:start)+k]=p; }); cur=one?at:start; sel=0x10; multi=[]; render();
     say((one?"Mode "+(at+1)+" replaced with "+list[0].name:"Modes "+(start+1)+"–"+(start+cnt)+" replaced")+"."+skipped); }
   else { loadSet(list); say("Opened "+Math.min(n,15)+" mode"+(n>1?"s":"")+", replacing the previous set."+(n<15?" Slots "+(n+1)+"–15 are empty.":"")+over+skipped); }
 }
@@ -491,7 +513,9 @@ async function readProject(f){
   try{ say("Reading "+f.name+" …");
     const txt=await new Response(f.stream().pipeThrough(new DecompressionStream("gzip"))).text();
     const j=JSON.parse(txt.slice(txt.indexOf("{"))); TARGETS=projectTargets(j.data||j); targetsFrom=f.name; for(const k in live) delete live[k]; render(); queueSession();
-    say("Loaded "+Object.keys(TARGETS).length+" assigned CCs from "+f.name+". The project itself is not changed by this editor.");
+    const n=Object.keys(TARGETS).length, base="Loaded "+n+" assigned CC"+(n===1?"":"s")+" from "+f.name+".";
+    if(dev.inp&&dev.out&&!busy){ pushPending=false; await guard(async()=>say(base+" "+pushValues())); }
+    else { pushPending=n>0; say(base+(n?" The values are sent to the controller as soon as it is connected.":"")); }
   }catch(e){ say("Could not read that project: "+e.message+".",true); }
 }
 $("bOpen").onclick=()=>$("fSyx").click(); $("fSyx").onchange=e=>{ if(e.target.files.length) readFiles([...e.target.files]); e.target.value=""; };
@@ -521,7 +545,7 @@ const BKEY="lcxl3-replaced";
 function storeBackup(){ try{ if(!lastBackup) localStorage.removeItem(BKEY); else localStorage.setItem(BKEY,JSON.stringify({v:1,when:lastBackup.when,items:lastBackup.items.map(it=>({slot:it.slot,d:toB64(emitSyx(it.pg))}))})); }catch(e){} }
 function loadBackup(){ try{ const j=JSON.parse(localStorage.getItem(BKEY)||"null"); if(!j||j.v!==1||!j.items||!j.items.length) return; lastBackup={when:j.when,items:j.items.map(x=>({slot:x.slot,pg:parseSyx(b64(x.d))}))}; }catch(e){ lastBackup=null; } }
 const starts=(d,a)=>a.every((x,i)=>d[i]===x);
-function devButtons(){ const on=!!(dev.inp&&dev.out)&&!busy; for(const id of ["bReadAll","bReadOne","bSendOne","bSendAll","bPush"]) $(id).disabled=!on; $("bSendOne").textContent=onDefault?"Send this mode":"Send this mode to slot "+(cur+1); if(onDefault) $("bSendOne").disabled=true; $("bSaveOne").disabled=onDefault; $("bUndo").disabled=!on||!lastBackup; $("bSaveBk").disabled=!lastBackup||busy; }
+function devButtons(){ const on=!!(dev.inp&&dev.out)&&!busy; for(const id of ["bReadAll","bReadOne","bSendOne","bSendAll"]) $(id).disabled=!on; $("bSendOne").textContent=onDefault?"Send this mode":"Send this mode to slot "+(cur+1); if(onDefault) $("bSendOne").disabled=true; $("bSaveOne").disabled=onDefault; $("bUndo").disabled=!on||!lastBackup; }
 function expect(match,ms){ return new Promise((res,rej)=>{ const w={match,res}; dev.waiters.push(w); setTimeout(()=>{ const i=dev.waiters.indexOf(w); if(i>=0){ dev.waiters.splice(i,1); rej(new Error("the controller did not answer")); } },ms); }); }
 function bindPorts(){
   if(dev.inp) dev.inp.onmidimessage=null;
@@ -534,14 +558,16 @@ function bindPorts(){
   clearInterval(dev.poll); if(dw) dev.poll=setInterval(()=>{ try{ dev.daw.send([0xB7,30,0]); }catch(e){} },1000);
   if(dev.inp) dev.inp.onmidimessage=e=>{ const d=e.data; if((d[0]&0xF0)===0xB0&&d.length>=3){ live[((d[0]&15)+1)+":"+d[1]]=d[2]; queueSurface(); return; } if(d[0]!==0xF0) return; for(let i=0;i<dev.waiters.length;i++) if(dev.waiters[i].match(d)){ const w=dev.waiters.splice(i,1)[0]; w.res(new Uint8Array(d)); break; } };
   const ok=!!(dev.inp&&dev.out); $("dDot").classList.toggle("on",ok); $("dState").textContent=ok?"Connected":"No Launch Control XL 3 port found"; devButtons();
+  if(ok&&pushPending&&!busy){ pushPending=false; setTimeout(()=>guard(async()=>say("Controller connected. "+pushValues())),300); }
 }
 function listPorts(){
   const fill=(sel,map)=>{ const keep=sel.value; sel.innerHTML=""; let pick=""; for(const p of map.values()){ sel.add(new Option(p.name,p.id)); if(!pick&&/lcxl3|launch control xl/i.test(p.name)&&!/daw|in2|out2|din/i.test(p.name)) pick=p.id; }
-    sel.value=[...sel.options].some(o=>o.value===keep)?keep:pick; sel.hidden=false; };
+    sel.value=[...sel.options].some(o=>o.value===keep)?keep:pick; };
   fill($("sIn"),dev.acc.inputs); fill($("sOut"),dev.acc.outputs);
   const sd=$("sDaw"), keep=sd.value; sd.innerHTML=""; sd.add(new Option("No mode switching","")); let pick="";
   for(const p of dev.acc.outputs.values()){ sd.add(new Option(p.name,p.id)); if(!pick&&/lcxl3|launch control xl/i.test(p.name)&&/daw|out2/i.test(p.name)) pick=p.id; }
-  sd.value=[...sd.options].some(o=>o.value===keep&&keep)?keep:pick; sd.hidden=false; for(const l of document.querySelectorAll(".pl")) l.hidden=false; bindPorts();
+  sd.value=[...sd.options].some(o=>o.value===keep&&keep)?keep:pick; $("bPorts").hidden=false; bindPorts();
+  if(!(dev.inp&&dev.out)) showPorts(true);
 }
 async function connect(){
   if(!navigator.requestMIDIAccess){ say("This browser cannot talk to MIDI devices. Use Chrome, Edge or another Chromium browser for the controller connection.",true); return; }
@@ -575,58 +601,73 @@ async function guard(fn){ if(busy) return; busy=true; devButtons(); const back=d
   if(dev.daw&&back<=16&&dev.active!==back){ try{ await selectSlot(back); }catch(e){} }
   busy=false; devButtons(); }
 async function readAll(){ const got=[], miss=[]; for(let s=1;s<=15;s++){ say("Reading slot "+s+" of 15 …"); try{ got.push(await readSlot(s)); }catch(e){ miss.push(s); const b=blankMode(s); b.src="not read"; got.push(b); } } return {got:got,miss,ok:15-miss.length}; }
-async function keepCopy(slots){ const items=[], miss=[];
-  for(const sl of slots){ say("Keeping a copy of slot "+sl+" before overwriting it …"); try{ items.push({slot:sl,pg:await readSlot(sl)}); }catch(e){ miss.push(sl); } }
-  if(items.length){ lastBackup={when:stamp(),items}; storeBackup(); } return miss; }
-const KEPT=" What was there before is kept until your next send, also after a reload: use “Undo last send” or “Save replaced modes”.";
+// Read what a slot holds now (for Undo, and to skip modes that are already there).
+// The slot is made active first, like for a write, and the read is tried twice.
+async function readCopy(slot){
+  await selectSlot(slot);
+  for(let i=0;i<2;i++){ try{ return await readSlot(slot); }catch(e){ await sleep(400); await selectSlot(slot); } }
+  return null;
+}
+const UNDO=" “Undo last send” puts back what was there before.";
 $("bConn").onclick=connect;
+function showPorts(on){ $("ports").hidden=!on; const b=$("bPorts"), t=on?"Hide MIDI ports":"Show MIDI ports"; b.setAttribute("aria-expanded",on); b.title=t; b.setAttribute("aria-label",t); }
+$("bPorts").onclick=()=>showPorts($("ports").hidden);
 for(const id of ["sIn","sOut","sDaw"]) $(id).onchange=bindPorts;
 $("bReadAll").onclick=()=>guard(async()=>{
   if(pages.some(p=>p.dirty)){ const c=await choose("Replace the open modes?","Reading the controller replaces all modes in the editor. Some of them have unsaved edits.",[{label:"Read and replace",value:1,primary:true},{label:"Cancel",value:null}]); if(!c) return; }
   const {got,miss,ok}=await readAll(); if(!ok) throw new Error("no slot could be read");
-  pages=got; cur=0; sel=0x10; onDefault=false; render(); say(miss.length?ok+" of 15 modes loaded from the controller. No answer for slot "+miss.join(", ")+"; those slots are shown empty.":"All 15 modes loaded from the controller.",miss.length>0); });
+  pages=got; cur=0; sel=0x10; multi=[]; onDefault=false; render(); say(miss.length?ok+" of 15 modes loaded from the controller. No answer for slot "+miss.join(", ")+"; those slots are shown empty.":"All 15 modes loaded from the controller.",miss.length>0); });
 $("bReadOne").onclick=()=>guard(async()=>{
   const s=await choose("Read which slot?","The mode in that controller slot is read into the editor.",[...Array(15)].map((_,i)=>({label:"Slot "+(i+1),value:i+1})).concat([{label:"Cancel",value:null}])); if(!s) return;
   const p=await readSlot(s); busy=false; await place([{name:s+"-"+p.name+".syx",data:emitSyx(p)}],"","Slot "+s+" (“"+p.name+"”)",s-1); });
 $("bSendOne").onclick=()=>guard(async()=>{
   const s=cur+1; if(s>15) throw new Error("the controller has 15 slots; this mode is number "+s);
   const c=await choose("Send to slot "+s+"?","“"+pg().name+"” overwrites slot "+s+" on the controller.",[{label:"Send to slot "+s,value:1,primary:true},{label:"Cancel",value:null}]); if(!c) return;
-  const miss=await keepCopy([s]); say("Sending to slot "+s+" …"); const ok=await writeSlot(s,pg());
-  say((ok?"Slot "+s+" written and read back correctly.":"Slot "+s+" was written and acknowledged, but the read-back differs from what was sent. Check the mode on the controller.")+(miss.length?" No copy of the old contents could be read.":KEPT),!ok); });
+  say("Checking slot "+s+" …"); const old=await readCopy(s);
+  if(old&&signature(old)===signature(pg())){ say("Slot "+s+" already holds this mode, so nothing was sent."); return; }
+  say("Sending to slot "+s+" …"); const ok=await writeSlot(s,pg());
+  if(old){ lastBackup={when:stamp(),items:[{slot:s,pg:old}]}; storeBackup(); }
+  say((ok?"Slot "+s+" written and read back correctly.":"Slot "+s+" was written and acknowledged, but the read-back differs from what was sent. Check the mode on the controller.")+(old?UNDO:" Its old contents could not be read first, so this send can’t be undone."),!ok); });
 $("bSendAll").onclick=()=>guard(async()=>{
   const n=Math.min(pages.length,15);
-  const c=await choose("Send "+n+" modes?","This overwrites slots 1–"+n+" on the controller with the modes in the editor, in list order."+(pages.length>15?" Modes beyond 15 are not sent.":""),[{label:"Send "+n+" modes",value:1,primary:true},{label:"Cancel",value:null}]); if(!c) return;
-  const diff=[], miss=[], items=[]; lastBackup={when:stamp(),items};
-  for(let i=0;i<n;i++){ const sl=i+1; say("Sending mode "+sl+" of "+n+" …");
-    try{ items.push({slot:sl,pg:await readSlot(sl)}); storeBackup(); }catch(e){ miss.push(sl); }
-    await sleep(60);
+  const c=await choose("Send "+n+" modes?","This puts the "+n+" modes in the editor on the controller, in list order. Slots that already hold the same mode are left alone."+(pages.length>15?" Modes beyond 15 are not sent.":""),[{label:"Send "+n+" modes",value:1,primary:true},{label:"Cancel",value:null}]); if(!c) return;
+  const diff=[], nocopy=[], items=[]; let same=0;
+  for(let i=0;i<n;i++){ const sl=i+1; say("Checking slot "+sl+" of "+n+" …");
+    const old=await readCopy(sl);
+    if(old&&signature(old)===signature(pages[i])){ same++; continue; }
+    say("Sending mode "+sl+" of "+n+" …");
     try{ if(!(await writeSlot(sl,pages[i]))) diff.push(sl); }
-    catch(e){ throw new Error("slot "+sl+" did not answer, even after a retry. Slots 1–"+(sl-1)+" were sent; the rest was not touched"); }
-    await sleep(250); }
-  storeBackup();
-  say((diff.length?"All "+n+" modes were sent, but the read-back differs for slot "+diff.join(", ")+". Check those on the controller.":"All "+n+" modes written and read back correctly.")+(miss.length?" No copy could be read of slot "+miss.join(", ")+".":"")+(lastBackup?KEPT:""),diff.length>0); });
-$("bSaveBk").onclick=async()=>{ if(!lastBackup) return; const files=lastBackup.items.map(it=>({name:it.slot+"-"+(it.pg.name.replace(/[\\\/:*?"<>|]/g,"_").trim()||"mode")+".syx",data:emitSyx(it.pg)}));
-  try{ const nm=await saveBytes(files,"LCXL3 replaced modes "+lastBackup.when+".zip"); say("Saved "+nm+": "+files.length+" mode"+(files.length>1?"s":"")+" as they were on the controller before your send of "+lastBackup.when.replace(/\./g,":").replace(/:(\d\d)$/,"")+"."); }catch(e){ say(e&&e.code==="declined"?"Save cancelled.":"Could not save: "+((e&&e.message)||e)+".",!(e&&e.code==="declined")); } };
+    catch(e){ if(items.length){ lastBackup={when:stamp(),items}; storeBackup(); } throw new Error("slot "+sl+" did not answer, even after a retry. Slots before it are done; the rest was not touched"); }
+    if(old) items.push({slot:sl,pg:old}); else nocopy.push(sl);
+    await sleep(200); }
+  const sent=n-same;
+  if(items.length){ lastBackup={when:stamp(),items}; storeBackup(); }
+  let m=!sent?"The controller already holds all "+n+" modes, so nothing was sent."
+    :"Sent "+sent+" mode"+(sent>1?"s":"")+(same?"; "+same+" slot"+(same>1?"s":"")+" already held the same mode":"")+".";
+  if(diff.length) m+=" The read-back differs for slot "+diff.join(", ")+": check those on the controller.";
+  if(items.length) m+=UNDO;
+  if(nocopy.length) m+=" Slot "+nocopy.join(", ")+" could not be read before sending, so Undo can’t restore "+(nocopy.length>1?"those":"it")+".";
+  say(m,diff.length>0); });
 $("bUndo").onclick=()=>guard(async()=>{ if(!lastBackup) return; const its=lastBackup.items, sl=its.map(i=>i.slot).join(", ");
   const c=await choose("Undo the last send?","This writes the previous contents back to slot "+sl+" on the controller.",[{label:"Restore slot "+sl,value:1,primary:true},{label:"Cancel",value:null}]); if(!c) return;
   const diff=[]; for(const it of its){ say("Restoring slot "+it.slot+" …"); if(!(await writeSlot(it.slot,it.pg))) diff.push(it.slot); }
   say(diff.length?"Restored, but the read-back differs for slot "+diff.join(", ")+".":"Slot "+sl+" restored to what it held before the last send.",diff.length>0); });
 
-$("bPush").onclick=()=>guard(async()=>{
+function pushValues(){
   const seen=new Set(), fad=new Set(), msgs=[];
   for(const p of pages.slice(0,15)) for(const f of p.frames) for(const t of f.toks){ if(t.t!=="ctl") continue; const v=view(t), tv=targetOf(v), k=ccKey(v); if(tv==null) continue;
     if(kind(t.id)==="fad"){ fad.add(k); continue; } if(seen.has(k)) continue; seen.add(k); msgs.push([0xB0|((v.glob?1:v.ch)-1),v.num,tv]); }
-  if(!msgs.length) throw new Error("no project values to send; open the MPC project first");
-  const onFad=[...fad].filter(k=>!seen.has(k)).length, unused=Object.keys(TARGETS).filter(k=>!seen.has(k)&&!fad.has(k)).length;
-  const c=await choose("Send "+msgs.length+" values?","The value of every encoder and button assignment in "+targetsFrom+" is sent to the controller. Faders are skipped: move them to their marks by hand.",[{label:"Send values",value:1,primary:true},{label:"Cancel",value:null}]); if(!c) return;
-  for(let i=0;i<msgs.length;i++){ dev.out.send(msgs[i]); live[((msgs[i][0]&15)+1)+":"+msgs[i][1]]=msgs[i][2]; if(i%8===7) await sleep(10); }
-  renderSurface(); const sk=[]; if(onFad) sk.push(onFad+" on faders (move those to their marks)"); if(unused) sk.push(unused+" that no mode uses");
-  say("Sent "+msgs.length+" value"+(msgs.length>1?"s":"")+" to the controller."+(sk.length?" Skipped "+sk.join(" and ")+".":"")); });
+  for(const m of msgs){ dev.out.send(m); live[((m[0]&15)+1)+":"+m[1]]=m[2]; }
+  renderSurface();
+  const onFad=[...fad].filter(k=>!seen.has(k)).length;
+  if(!msgs.length) return onFad?"Only faders use these CCs: move them to their marks by hand.":"None of the modes use these CCs, so no values were sent.";
+  return "Sent "+msgs.length+" value"+(msgs.length>1?"s":"")+" to the controller."+(onFad?" Move the faders to their marks by hand.":"");
+}
 $("bSaveOne").textContent="Save this mode ("+(HOSTED?".zip":".syx")+")"; $("bSaveAll").textContent="Save all modes (.zip)";
 if(HOSTED){ $("bConn").disabled=true; $("dState").textContent="Only available in the local copy of the editor"; }
 loadBackup();
 const restored=restoreSession();
-if(restored!==null){ sel=0x10; render(); say("Restored your last session"+(restored?" from "+restored.replace(/\./g,":").replace(/:(\d\d)$/,""):"")+". Edits not yet saved to a file are marked with a dot."); }
+if(restored!==null){ sel=0x10; multi=[]; render(); say("Restored your last session"+(restored?" from "+restored.replace(/\./g,":").replace(/:(\d\d)$/,""):"")+". Edits not yet saved to a file are marked with a dot."); }
 else { pages=[...Array(15)].map((_,i)=>blankMode(i+1)); render(); say("Started with 15 empty modes. Open your own modes, or connect and read them from the controller"+(SAMPLE.length?", or load the MPC example set from the list on the left.":".")); }
 </script>
 </body>
