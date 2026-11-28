@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Each control's value now sits in a fixed-size box, styled like the editor's input fields: the controller's value on top, the MPC project's value below (red when it differs, green with ✓ when it matches). Values changing no longer make the layout jump.
+
 ## 1.1.0 — 2026-11-19
 
 - Shift-click selects several encoders, faders or buttons; the side panel changes them all at once and shows "mixed" where they differ.

@@ -89,8 +89,11 @@ h2{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--mute
 .tmark::after{right:-4px;border-right-color:var(--accent)}
 .tmark.ok{background:var(--ok)}.tmark.ok::before{border-left-color:var(--ok)}.tmark.ok::after{border-right-color:var(--ok)}
 .fader.ghost::after{opacity:.45}
-.ctl .val{font-family:var(--mono);font-size:10.5px;color:var(--accent);min-height:1.3em}
-.ctl .val .now{color:var(--warn)}.ctl .val .ok{color:var(--ok)}
+.ctl .val{box-sizing:border-box;width:calc(100% - 6px);max-width:76px;height:34px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;border:1px solid var(--line);border-radius:5px;background:#0d0e10;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.ctl .val b{font-weight:600;font-size:12px;line-height:1.15;color:var(--text)}
+.ctl .val b.none{color:var(--muted);font-weight:400}
+.ctl .val small{font-size:9.5px;line-height:1.15;color:var(--accent);min-height:1.15em}
+.ctl .val small.now{color:var(--warn)}.ctl .val small.ok{color:var(--ok)}
 .pad{width:100%;height:24px;border-radius:3px;background:#1a1c1f;border:1px solid #2d3035;display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden;box-shadow:0 2px 3px #000a}
 .pad .strip{display:flex;height:6px;margin:3px 5px 0;border-radius:2px;overflow:hidden}
 .pad .strip i{flex:1}
@@ -122,7 +125,7 @@ dialog .btns{display:grid;gap:8px}
 </head>
 <body>
 <header>
-  <h1>LCXL3 Mode Editor</h1><span class="build" title="Version of this editor">version 2026-11-19 09:27</span>
+  <h1>LCXL3 Mode Editor</h1><span class="build" title="Version of this editor">version 2026-11-28 20:40</span>
   <button id="bOpen" type="button">Open modes (.syx or .zip)</button>
   <button id="bProj" type="button" title="Shows what each control drives in the MPC project and its saved value. When the controller is connected, those values are also sent to it, so its screen and LEDs start where the project is. The project file itself is never changed.">Load MPC project (.xpj)</button>
   <input id="fSyx" class="hid" type="file" accept=".syx,.zip" multiple tabindex="-1" aria-hidden="true">
@@ -380,11 +383,14 @@ function ctlButton(id){
   else { const s=document.createElement("span"); s.className="pad"; const st=document.createElement("span"); st.className="strip"; for(const x of [v.type?v.col:0,v.type?v.on:0]){ const i=document.createElement("i"); paint(i,x); st.appendChild(i);} s.appendChild(st); b.appendChild(s); }
   const lab=getLabel(p,id), l=document.createElement("span"); l.className="lab"+(lab.trim()?"":" empty"); l.textContent=lab.trim()||"no label"; b.appendChild(l);
   const c=document.createElement("span"); c.className="cc"; c.textContent=caption(t); b.appendChild(c);
+  // Fixed-size value box: the controller's value on top, the MPC project's value below.
   const vl=document.createElement("span"); vl.className="val";
-  if(tv!=null){ const tg=TARGETS[key][0]; vl.textContent="MPC "+(tg.u==="sw"?(tg.v>=0.5?"on":"off"):tv);
-    if(lv!=null){ const n=document.createElement("span"), ok=Math.abs(lv-tv)<=1; n.className=ok?"ok":"now"; n.textContent=ok?" ✓":" · now "+lv; vl.appendChild(n); } }
-  else if(lv!=null) vl.textContent="now "+lv;
-  b.appendChild(vl);
+  const top=document.createElement("b"), sub=document.createElement("small");
+  if(shown!=null){ top.textContent=shown; if(lv==null) top.title="From the MPC project; the controller hasn't sent this control yet"; } else { top.textContent="–"; top.className="none"; }
+  if(tv!=null){ const tg=TARGETS[key][0], ok=lv!=null&&Math.abs(lv-tv)<=1;
+    sub.textContent="MPC "+(tg.u==="sw"?(tg.v>=0.5?"on":"off"):tv)+(ok?" ✓":"");
+    sub.className=lv==null?"":ok?"ok":"now"; vl.title="Controller "+(lv!=null?lv:"not moved yet")+" · MPC project "+tv; }
+  vl.append(top,sub); b.appendChild(vl);
   b.onclick=e=>pick(id,e.shiftKey);
   return b;
 }
