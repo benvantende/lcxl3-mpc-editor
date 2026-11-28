@@ -40,7 +40,7 @@ node tools/build.mjs --example example/syx --project example/project.xpj --out m
 - Control captions read `CC13·CH01`: no spaces, two-digit numbers.
 - A set always has exactly 15 modes plus a read-only "Mode 16 [Default]". There is "Clear mode", no "Remove".
 - Anything that replaces the whole set asks for confirmation first, with Cancel as the default.
-- Icon-only buttons get a hover text (`title`) and an `aria-label`.
+- Icon-only buttons get a hover text (`title`) and an `aria-label`. Hover texts are set with `title`; the page shows them in its own tooltip card (white left edge, like the owner's xd500 and 12card apps), never as the browser's tooltip.
 - Every change to the editor also updates `docs/user-guide.md` and `README.md` where they describe it, and `CHANGELOG.md`.
 
 ## Known facts and open ideas

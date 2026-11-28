@@ -125,6 +125,11 @@ dialog::backdrop{background:#000a}
 dialog p{margin:0 0 14px}
 dialog .btns{display:grid;gap:8px}
 .hid{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+/* Tooltips: one floating card for every hover text (title), in the style of the xd500 and 12card apps, with a white edge. */
+.tip{position:fixed;left:0;top:0;z-index:1000;max-width:min(272px,calc(100vw - 16px));background:#2d3036;color:var(--ink);border:1px solid var(--line);border-left:3px solid #fff;border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.5);padding:7px 12px;font:500 12px/1.45 var(--sans);text-align:left;white-space:nowrap;opacity:0;transform:translateY(-4px);pointer-events:none;transition:opacity .12s,transform .12s}
+.tip.wide{white-space:normal;width:272px}
+.tip.show{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.tip{transition:none}}
 </style>
 </head>
 <body>
@@ -701,6 +706,26 @@ loadBackup();
 const restored=restoreSession();
 if(restored!==null){ sel=0x10; multi=[]; render(); say("Restored your last session"+(restored?" from "+restored.replace(/\./g,":").replace(/:(\d\d)$/,""):"")+". Edits not yet saved to a file are marked with a dot."); }
 else { pages=[...Array(15)].map((_,i)=>blankMode(i+1)); render(); say("Started with 15 empty modes. Open your own modes, or connect and read them from the controller"+(SAMPLE.length?", or load the MPC example set from the list on the left.":".")); }
+
+// Tooltips. Every element's title is shown in one floating card instead of the browser's own
+// tooltip: below the element, or above it near the bottom of the window, always inside the window.
+// The title moves to data-tip on first hover so the browser doesn't show its own as well.
+const tipEl=Object.assign(document.createElement("div"),{className:"tip",role:"tooltip"}); document.body.append(tipEl);
+let tipTimer=0, tipFor=null;
+function tipText(el){ if(el.hasAttribute("title")){ const t=el.getAttribute("title"); el.removeAttribute("title"); if(t) el.dataset.tip=t; else delete el.dataset.tip; } return el.dataset.tip||""; }
+function hideTip(){ clearTimeout(tipTimer); tipFor=null; tipEl.classList.remove("show"); }
+function showTip(el,now){
+  const t=tipText(el); clearTimeout(tipTimer); if(!t||el.disabled&&!el.classList.contains("ctl")){ hideTip(); return; }
+  tipFor=el; tipTimer=setTimeout(()=>{ if(tipFor!==el||!el.isConnected) return;
+    tipEl.textContent=t; tipEl.classList.toggle("wide",t.length>40); tipEl.style.left="0px"; tipEl.style.top="0px";
+    const r=el.getBoundingClientRect(), w=tipEl.offsetWidth, h=tipEl.offsetHeight;
+    tipEl.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+"px";
+    tipEl.style.top=(r.bottom+9+h<innerHeight?r.bottom+9:Math.max(8,r.top-9-h))+"px";
+    tipEl.classList.add("show"); },now?0:250);
+}
+document.addEventListener("pointerover",e=>{ const el=e.target.closest&&e.target.closest("[title],[data-tip]"); if(el){ if(el!==tipFor) showTip(el); } else if(tipFor) hideTip(); });
+document.addEventListener("focusin",e=>{ const el=e.target.closest&&e.target.closest("[title],[data-tip]"); if(el&&el.matches(":focus-visible")) showTip(el,true); else hideTip(); });
+for(const ev of ["pointerdown","keydown","scroll","focusout"]) document.addEventListener(ev,hideTip,true);
 </script>
 </body>
 </html>

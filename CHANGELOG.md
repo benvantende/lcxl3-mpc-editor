@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Hover texts show in a tooltip card (raised, with a white left edge) instead of the browser's own tooltip, the same style as the owner's other apps. It stays inside the window and also appears on keyboard focus.
+
 - Each control's value now sits in a fixed-size box, styled like the editor's input fields, so changing values no longer make the layout jump. At rest it shows one value (red when the controller differs from the MPC project); while you turn a control the value slides up to show the project's value underneath.
 
 ## 1.1.0 — 2026-11-19
