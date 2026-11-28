@@ -89,11 +89,15 @@ h2{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--mute
 .tmark::after{right:-4px;border-right-color:var(--accent)}
 .tmark.ok{background:var(--ok)}.tmark.ok::before{border-left-color:var(--ok)}.tmark.ok::after{border-right-color:var(--ok)}
 .fader.ghost::after{opacity:.45}
-.ctl .val{box-sizing:border-box;width:calc(100% - 6px);max-width:76px;height:34px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;border:1px solid var(--line);border-radius:5px;background:#0d0e10;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
-.ctl .val b{font-weight:600;font-size:12px;line-height:1.15;color:var(--text)}
-.ctl .val b.none{color:var(--muted);font-weight:400}
-.ctl .val small{font-size:9.5px;line-height:1.15;color:var(--accent);min-height:1.15em}
+.ctl .val{box-sizing:border-box;width:calc(100% - 6px);max-width:76px;height:34px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:5px;background:#0d0e10;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.ctl .val .in{display:flex;flex-direction:column;align-items:center;gap:1px;transform:translateY(6.5px);transition:transform .22s ease}
+.ctl .val.open .in{transform:none}
+.ctl .val b{font-weight:600;font-size:12px;line-height:1.15;color:var(--text);transition:color .22s}
+.ctl .val b.none{color:var(--muted);font-weight:400}.ctl .val b.mpc{color:var(--accent)}.ctl .val b.now{color:var(--warn)}
+.ctl .val small{font-size:9.5px;line-height:1.15;min-height:1.15em;color:var(--accent);opacity:0;transition:opacity .22s}
+.ctl .val.open small{opacity:1}
 .ctl .val small.now{color:var(--warn)}.ctl .val small.ok{color:var(--ok)}
+@media (prefers-reduced-motion:reduce){.ctl .val .in,.ctl .val small,.ctl .val b{transition:none}}
 .pad{width:100%;height:24px;border-radius:3px;background:#1a1c1f;border:1px solid #2d3035;display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden;box-shadow:0 2px 3px #000a}
 .pad .strip{display:flex;height:6px;margin:3px 5px 0;border-radius:2px;overflow:hidden}
 .pad .strip i{flex:1}
@@ -125,7 +129,7 @@ dialog .btns{display:grid;gap:8px}
 </head>
 <body>
 <header>
-  <h1>LCXL3 Mode Editor</h1><span class="build" title="Version of this editor">version 2026-11-28 20:40</span>
+  <h1>LCXL3 Mode Editor</h1><span class="build" title="Version of this editor">version 2026-11-28 20:52</span>
   <button id="bOpen" type="button">Open modes (.syx or .zip)</button>
   <button id="bProj" type="button" title="Shows what each control drives in the MPC project and its saved value. When the controller is connected, those values are also sent to it, so its screen and LEDs start where the project is. The project file itself is never changed.">Load MPC project (.xpj)</button>
   <input id="fSyx" class="hid" type="file" accept=".syx,.zip" multiple tabindex="-1" aria-hidden="true">
@@ -383,14 +387,20 @@ function ctlButton(id){
   else { const s=document.createElement("span"); s.className="pad"; const st=document.createElement("span"); st.className="strip"; for(const x of [v.type?v.col:0,v.type?v.on:0]){ const i=document.createElement("i"); paint(i,x); st.appendChild(i);} s.appendChild(st); b.appendChild(s); }
   const lab=getLabel(p,id), l=document.createElement("span"); l.className="lab"+(lab.trim()?"":" empty"); l.textContent=lab.trim()||"no label"; b.appendChild(l);
   const c=document.createElement("span"); c.className="cc"; c.textContent=caption(t); b.appendChild(c);
-  // Fixed-size value box: the controller's value on top, the MPC project's value below.
-  const vl=document.createElement("span"); vl.className="val";
-  const top=document.createElement("b"), sub=document.createElement("small");
-  if(shown!=null){ top.textContent=shown; if(lv==null) top.title="From the MPC project; the controller hasn't sent this control yet"; } else { top.textContent="–"; top.className="none"; }
-  if(tv!=null){ const tg=TARGETS[key][0], ok=lv!=null&&Math.abs(lv-tv)<=1;
-    sub.textContent="MPC "+(tg.u==="sw"?(tg.v>=0.5?"on":"off"):tv)+(ok?" ✓":"");
-    sub.className=lv==null?"":ok?"ok":"now"; vl.title="Controller "+(lv!=null?lv:"not moved yet")+" · MPC project "+tv; }
-  vl.append(top,sub); b.appendChild(vl);
+  // Fixed-size value box. At rest it shows one value: the controller's (red when it
+  // differs from the MPC project), or the project's (orange) if the control hasn't
+  // been moved. While the control is being turned, the value slides up and a second
+  // line shows the project's value.
+  const vl=document.createElement("span"), inr=document.createElement("span"); vl.className="val"; inr.className="in";
+  const top=document.createElement("b"), sub=document.createElement("small"), sw=tv!=null&&TARGETS[key][0].u==="sw";
+  const ok=lv!=null&&tv!=null&&Math.abs(lv-tv)<=1, fmt=x=>sw?(x>=64?"on":"off"):x;
+  if(lv!=null){ top.textContent=lv; if(tv!=null&&!ok) top.className="now"; }
+  else if(tv!=null){ top.textContent=fmt(tv); top.className="mpc"; }
+  else { top.textContent="–"; top.className="none"; }
+  if(tv!=null){ sub.textContent="MPC "+fmt(tv)+(ok?" ✓":""); sub.className=lv==null?"":ok?"ok":"now";
+    vl.title=lv!=null?"Controller "+lv+" · MPC project "+tv:"MPC project "+tv+" · the controller hasn’t sent this control yet";
+    if(lv!=null&&moved[key]&&Date.now()-moved[key]<TURNING) vl.classList.add("open"); }
+  inr.append(top,sub); vl.appendChild(inr); b.appendChild(vl);
   b.onclick=e=>pick(id,e.shiftKey);
   return b;
 }
@@ -419,7 +429,23 @@ function renderDevice(){
   renderSurface();
 }
 let surfQueued=false;
-function queueSurface(){ if(surfQueued) return; surfQueued=true; requestAnimationFrame(()=>{ surfQueued=false; renderSurface(); }); }
+function queueSurface(){ if(surfQueued) return; surfQueued=true; requestAnimationFrame(()=>{ surfQueued=false; patchSurface(); }); }
+// How long a control counts as "being turned" after its last value (ms).
+const TURNING=1500, moved={};
+let closeTimer=0;
+function liveValue(key,v){ live[key]=v; moved[key]=Date.now(); queueSurface(); clearTimeout(closeTimer); closeTimer=setTimeout(queueSurface,TURNING+50); }
+// Update the drawn controls in place, so the value boxes keep their element and
+// their slide transition can run. Falls back to a full redraw.
+function patchSurface(){
+  for(let id=0x10;id<0x40;id++){
+    const old=$("c"+id); if(!old||old.disabled){ renderSurface(); return; }
+    const nu=ctlButton(id), ov=old.querySelector(".val"), nv=nu.querySelector(".val");
+    if(!ov||!nv||old.children.length!==nu.children.length){ renderSurface(); return; }
+    old.className=nu.className; old.setAttribute("aria-pressed",nu.getAttribute("aria-pressed"));
+    [...nu.children].forEach((c,i)=>{ if(c!==nv) old.replaceChild(c,old.children[i]); });
+    ov.className=nv.className; ov.title=nv.title; ov.firstChild.replaceChildren(...nv.firstChild.childNodes);
+  }
+}
 function renderSurface(){
   const dv=$("device"); dv.innerHTML="";
   const p=pg();
@@ -562,7 +588,7 @@ function bindPorts(){
   if(dev.dawIn&&dev.dawIn===dev.inp) dev.dawIn=null;
   if(dev.dawIn) dev.dawIn.onmidimessage=e=>{ const d=e.data; if(d.length===3&&d[0]===0xB6&&d[1]===30){ const v=d[2], slot=v>=6&&v<=9?v-5:v>=18&&v<=29?v-13:0; dev.active=slot; if(busy||!slot) return; if(slot===16){ if(!onDefault){ onDefault=true; render(); } } else if(slot<=pages.length&&(slot-1!==cur||onDefault)){ cur=slot-1; onDefault=false; render(); } } };
   clearInterval(dev.poll); if(dw) dev.poll=setInterval(()=>{ try{ dev.daw.send([0xB7,30,0]); }catch(e){} },1000);
-  if(dev.inp) dev.inp.onmidimessage=e=>{ const d=e.data; if((d[0]&0xF0)===0xB0&&d.length>=3){ live[((d[0]&15)+1)+":"+d[1]]=d[2]; queueSurface(); return; } if(d[0]!==0xF0) return; for(let i=0;i<dev.waiters.length;i++) if(dev.waiters[i].match(d)){ const w=dev.waiters.splice(i,1)[0]; w.res(new Uint8Array(d)); break; } };
+  if(dev.inp) dev.inp.onmidimessage=e=>{ const d=e.data; if((d[0]&0xF0)===0xB0&&d.length>=3){ liveValue(((d[0]&15)+1)+":"+d[1],d[2]); return; } if(d[0]!==0xF0) return; for(let i=0;i<dev.waiters.length;i++) if(dev.waiters[i].match(d)){ const w=dev.waiters.splice(i,1)[0]; w.res(new Uint8Array(d)); break; } };
   const ok=!!(dev.inp&&dev.out); $("dDot").classList.toggle("on",ok); $("dState").textContent=ok?"Connected":"No Launch Control XL 3 port found"; devButtons();
   if(ok&&pushPending&&!busy){ pushPending=false; setTimeout(()=>guard(async()=>say("Controller connected. "+pushValues())),300); }
 }

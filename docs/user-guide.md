@@ -76,7 +76,7 @@ Keep that zip somewhere safe. It is your backup: whatever you do later, you can 
 - **The controller (middle):** the 24 knobs, 8 faders and 16 buttons of the selected mode. Under each control:
   - its **label**, the text the controller shows on its screen;
   - what it sends, such as **CC13·CH01**: control change number 13 on MIDI channel 1;
-  - a **value box**. The top line is the control's value (0–127) as the controller last sent it; "–" means it hasn't been moved yet. When an MPC project is loaded, the second line shows the value saved in the project: orange, red when the controller's value differs, green with ✓ when they match. The box always keeps the same size, so nothing shifts while values change.
+  - a **value box** showing the control's value (0–127) as the controller last sent it; "–" means it hasn't been moved yet. With an MPC project loaded, an untouched control shows the project's value in orange, and a value in red means the controller differs from the project. While you turn a control, its value slides up and a second line shows the project's value, with ✓ in green when they match. It slides back a moment after you stop. The box always keeps the same size, so nothing around it moves.
 - **The side panel (right):** the details of the control you clicked, where you change it.
 - **The orange bar:** tells you what just happened. Red means something went wrong, with what to do about it.
 - **Above the controller:** the mode's name, and buttons to change the whole mode. Hover over each for its name:

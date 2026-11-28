@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Each control's value now sits in a fixed-size box, styled like the editor's input fields: the controller's value on top, the MPC project's value below (red when it differs, green with ✓ when it matches). Values changing no longer make the layout jump.
+- Each control's value now sits in a fixed-size box, styled like the editor's input fields, so changing values no longer make the layout jump. At rest it shows one value (red when the controller differs from the MPC project); while you turn a control the value slides up to show the project's value underneath.
 
 ## 1.1.0 — 2026-11-19
 
