@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- New **↻** button: loads the newest MPC project in a folder you choose once (the editor remembers it). New script `sync-mpc-projects.sh` copies the MPC's projects into that folder over SSH, once or every 5 seconds with `--watch`, so a project saved on the MPC is one click away. "Load MPC project (.xpj)" opens in that folder too. Needs Chrome's folder access.
+- New **Load the latest MPC project** button (refresh icon): loads the newest MPC project in a folder you choose once (the editor remembers it), then keeps watching that folder and loads each newer save by itself; the button is green while it watches. New script `sync-mpc-projects.sh` copies the MPC's projects into that folder over SSH, once or every 5 seconds with `--watch`, so a project saved on the MPC is one click away. "Load MPC project (.xpj)" opens in that folder too. Needs Chrome's folder access.
+- Icon buttons use the same Lucide icon set as the xd500 and 12card apps, instead of text symbols.
 - Header buttons sit a little closer together, so the extra buttons still fit a 1200 px window.
 
 - Hover texts show in a tooltip card (raised, with a white left edge) instead of the browser's own tooltip, the same style as the owner's other apps. It stays inside the window and also appears on keyboard focus.

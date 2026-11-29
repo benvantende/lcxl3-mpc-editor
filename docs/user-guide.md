@@ -188,13 +188,15 @@ Then:
    ```
    It remembers the address; after that `sh sync-mpc-projects.sh` is enough. It looks in the TRACKS folder of a drive the MPC shows as **MPC SSD** and in the MPC's internal **MPC Documents**. A drive shows up as `/media/<its name on the MPC>`; if your projects are somewhere else, give the folders yourself: `MPC_ROOTS="/media/MY SD/Projects:/nvme/MPC Documents" sh sync-mpc-projects.sh`.
 2. To pick up every save straight away, leave it running with **`--watch`**: it checks the MPC every 5 seconds. Stop it with Ctrl+C.
-3. In the editor, click **↻** (Load the latest MPC project). The first time, choose the `MPC projects` folder; Chrome may ask whether the editor may view it (choose **Allow on every visit** if offered). The **📁** button next to it chooses another folder.
+3. In the editor, click the **refresh** button (Load the latest MPC project, next to Load MPC project). The first time, choose the `MPC projects` folder; Chrome may ask whether the editor may view it (choose **Allow on every visit** if offered). The **folder** button next to it chooses another folder.
 
-**You should see** "Loaded N assigned CCs from … (saved …)" with the project's folder and when it was saved on the MPC. With the controller connected, its values are sent straight away (8.4). Click ↻ again after the next save on the MPC. If nothing newer has arrived, the editor says the newest project is already loaded.
+**You should see** "Loaded N assigned CCs from … (saved …)" with the project's folder and when it was saved on the MPC. With the controller connected, its values are sent straight away (8.4).
 
-**Load MPC project (.xpj)** then also opens in that folder, for loading an older project.
+From then on the refresh button is **green**: the editor watches the folder. When the sync script copies a newer save, the editor loads it by itself within a few seconds, the button turns once, and the message says "… saved on the MPC at …". So with the script running: **save on the MPC, and the controller follows**. Click the button any time to load the newest project yourself. If the editor is reopened and Chrome still allows the folder, it goes back to watching without a click; otherwise click the button once.
 
-↻ and 📁 need Chrome's folder access. They don't appear in browsers without it; there, use **Load MPC project (.xpj)**.
+**Load MPC project (.xpj)** also opens in that folder, for loading an older project.
+
+The refresh and folder buttons need Chrome's folder access. They don't appear in browsers without it; there, use **Load MPC project (.xpj)**.
 
 ### 8.4 Start a session with matching values
 

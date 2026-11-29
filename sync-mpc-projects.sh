@@ -106,5 +106,5 @@ echo "$(date +%H:%M:%S) Done: $new copied, $same unchanged, $failed failed. Fold
 }
 
 if [ -z "$watch" ]; then sync_once; exit; fi
-echo "Watching $host every 5 seconds. Save on the MPC, then click ↻ in the editor. Ctrl+C stops."
+echo "Watching $host every 5 seconds. Saves on the MPC now reach the editor by themselves. Ctrl+C stops."
 while :; do sync_once || true; sleep 5; done

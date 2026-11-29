@@ -27,6 +27,12 @@ button.primary{background:var(--accent);border-color:var(--accent);color:#1a1300
 header,.bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
 header{gap:8px 6px;padding:10px 12px}
 header .ico{align-self:stretch;min-width:36px}
+.ico{display:inline-flex;align-items:center;justify-content:center}
+.ic{width:17px;height:17px;flex:none;display:block}
+#bLatest.follow{border-color:var(--ok);color:var(--ok)}
+#bLatest.fresh .ic{animation:spin .7s ease-out}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#bLatest.fresh .ic{animation:none}}
 header h1{font-size:16px;font-weight:600;margin:0 6px 0 0;letter-spacing:.02em}
 .sp{flex:1}
 .build{font:11px var(--mono);color:var(--muted);margin-right:4px}
@@ -136,11 +142,11 @@ dialog .btns{display:grid;gap:8px}
 </head>
 <body>
 <header>
-  <h1>LCXL3 Mode Editor</h1><span class="build" title="Version of this editor">version 2026-11-29 19:16</span>
+  <h1>LCXL3 Mode Editor</h1><span class="build" title="Version of this editor">version 2026-11-29 20:29</span>
   <button id="bOpen" type="button">Open modes (.syx or .zip)</button>
   <button id="bProj" type="button" title="Shows what each control drives in the MPC project and its saved value. When the controller is connected, those values are also sent to it, so its screen and LEDs start where the project is. The project file itself is never changed.">Load MPC project (.xpj)</button>
-  <button id="bLatest" class="ico" type="button" hidden aria-label="Load the latest MPC project" title="Load the latest MPC project: the newest project in your MPC projects folder, the folder the sync script copies the MPC’s projects into. Save on the MPC, sync, then click this. The first time, it asks which folder that is.">↻</button>
-  <button id="bDir" class="ico" type="button" hidden title="Choose the MPC projects folder" aria-label="Choose the MPC projects folder">📁</button>
+  <button id="bLatest" class="ico" type="button" hidden aria-label="Load the latest MPC project" title="Load the latest MPC project: the newest project in your MPC projects folder, the folder the sync script copies the MPC’s projects into. The first time, it asks which folder that is. After that the editor watches the folder: a newer save loads by itself." data-icon="refresh"></button>
+  <button id="bDir" class="ico" type="button" hidden title="Choose the MPC projects folder" aria-label="Choose the MPC projects folder" data-icon="folderOpen"></button>
   <input id="fSyx" class="hid" type="file" accept=".syx,.zip" multiple tabindex="-1" aria-hidden="true">
   <input id="fProj" class="hid" type="file" accept=".xpj" tabindex="-1" aria-hidden="true">
   <span class="sp"></span>
@@ -150,7 +156,7 @@ dialog .btns{display:grid;gap:8px}
 <div class="bar" id="devbar">
   <span class="t">Controller</span><span class="dot" id="dDot"></span><span id="dState">Not connected</span>
   <button id="bConn" type="button">Connect</button>
-  <button id="bPorts" class="ico" type="button" hidden aria-expanded="false" aria-controls="ports" title="Show MIDI ports" aria-label="Show MIDI ports">⚙</button>
+  <button id="bPorts" class="ico" type="button" hidden aria-expanded="false" aria-controls="ports" title="Show MIDI ports" aria-label="Show MIDI ports" data-icon="settings"></button>
   <span id="ports" hidden><label class="pl" for="sIn" title="Where the editor listens: the controller’s replies when reading slots, and the live fader and knob values. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode.">MIDI in</label><select id="sIn" title="Where the editor listens: the controller’s replies when reading slots, and the live fader and knob values. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode."></select><label class="pl" for="sOut" title="Where the editor sends from: reading and writing modes, and the values of a loaded MPC project. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode.">MIDI out</label><select id="sOut" title="Where the editor sends from: reading and writing modes, and the values of a loaded MPC project. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode."></select><label class="pl" for="sDaw" title="The controller’s second (DAW) port: switches modes and follows the mode you pick on the controller. Default: the controller’s DAW port (for example “LCXL3 1 DAW”). Not per mode.">Mode switch</label><select id="sDaw" title="The controller’s second (DAW) port: switches modes and follows the mode you pick on the controller. Default: the controller’s DAW port (for example “LCXL3 1 DAW”). Not per mode."></select></span>
   <label for="cFollow" title="With the box ticked, clicking a mode in the Mode Select list also switches the controller to that mode. Untick it to browse and edit modes in the editor without the controller changing, for example while you’re playing."><input id="cFollow" type="checkbox" checked> Follow mode</label>
   <span class="brk"></span>
@@ -307,6 +313,18 @@ function projectTargets(data){
   return map;
 }
 /*CORE-END*/
+/* Icons: the same Lucide set as the xd500 and 12card apps (https://lucide.dev, ISC licence), embedded. */
+const ICONS={
+  refresh:'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  folderOpen:'<path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/>',
+  settings:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  revert:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  up:'<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
+  down:'<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
+  eraser:'<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/>'
+};
+const icon=n=>'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[n]||"")+'</svg>';
+document.querySelectorAll("[data-icon]").forEach(el=>el.innerHTML=icon(el.dataset.icon));
 
 const SAMPLE=[];
 const EX_TARGETS={}, EX_FROM="";
@@ -425,7 +443,7 @@ function pick(id,add){
 }
 function renderDevice(){
   const p=pg(), pt=$("ptools");
-  pt.innerHTML='<label for="iName">Mode name</label><input id="iName" type="text" maxlength="16" spellcheck="false"><span class="sp"></span><label for="iAllCh">Move to channel</label><select id="iAllCh"><option value="">–</option></select><button id="bRevert" class="ico" type="button" title="Revert mode" aria-label="Revert mode">↺</button><button id="bUp" class="ico" type="button" title="Move mode up" aria-label="Move mode up">↑</button><button id="bDown" class="ico" type="button" title="Move mode down" aria-label="Move mode down">↓</button><button id="bClr" class="ico" type="button" title="Clear mode" aria-label="Clear mode">⊘</button>';
+  pt.innerHTML='<label for="iName">Mode name</label><input id="iName" type="text" maxlength="16" spellcheck="false"><span class="sp"></span><label for="iAllCh">Move to channel</label><select id="iAllCh"><option value="">–</option></select><button id="bRevert" class="ico" type="button" title="Revert mode" aria-label="Revert mode">'+icon("revert")+'</button><button id="bUp" class="ico" type="button" title="Move mode up" aria-label="Move mode up">'+icon("up")+'</button><button id="bDown" class="ico" type="button" title="Move mode down" aria-label="Move mode down">'+icon("down")+'</button><button id="bClr" class="ico" type="button" title="Clear mode" aria-label="Clear mode">'+icon("eraser")+'</button>';
   $("iName").value=p.name; $("iName").oninput=e=>{ p.name=dec1(enc1(e.target.value)); touch(); };
   for(let c=1;c<=16;c++) $("iAllCh").add(new Option(c,c));
   $("iAllCh").onchange=e=>{ if(!e.target.value) return; const c=+e.target.value-1; for(const f of p.frames) for(const t of f.toks) if(t.t==="ctl"&&t.p.length&&t.p[0]!==12){ t.p[3]=(t.p[3]&0xf0)|c; t.p[4]&=~64; } touch(); renderDevice(); renderInsp(); say("Every control in this mode now sends on channel "+(c+1)+"."); };
@@ -566,7 +584,7 @@ let projDir=null, latestSeen="";
 function idb(mode,fn){ return new Promise((ok,no)=>{ const r=indexedDB.open("lcxl3",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onerror=()=>no(r.error);
   r.onsuccess=()=>{ try{ const t=r.result.transaction("kv",mode), q=fn(t.objectStore("kv")); t.oncomplete=()=>ok(q&&q.result); t.onerror=()=>no(t.error); }catch(e){ no(e); } }; }); }
 async function dirAllowed(d){ const o={mode:"read"}; return (await d.queryPermission(o))==="granted"||(await d.requestPermission(o))==="granted"; }
-async function pickDir(){ try{ const d=await showDirectoryPicker({id:"mpc-projects",mode:"read",startIn:projDir||"documents"}); projDir=d; try{ await idb("readwrite",s=>s.put(d,"projDir")); }catch(e){} dirTitle(); return d; }
+async function pickDir(){ try{ const d=await showDirectoryPicker({id:"mpc-projects",mode:"read",startIn:projDir||"documents"}); if(projDir!==d){ latestTime=0; latestSeen=""; follow(false); } projDir=d; try{ await idb("readwrite",s=>s.put(d,"projDir")); }catch(e){} dirTitle(); return d; }
   catch(e){ if(e.name!=="AbortError") say("This browser does not allow folder access here ("+e.message+"). Open LCXL3.html directly in Chrome, or use Load MPC project.",true); return null; } }
 function dirTitle(){ const t=projDir?"MPC projects folder: “"+projDir.name+"”. Click to choose another.":"Choose the MPC projects folder"; $("bDir").title=t; $("bDir").setAttribute("aria-label",t); }
 async function newestXpj(d,path=""){ let best=null;
@@ -576,17 +594,32 @@ async function newestXpj(d,path=""){ let best=null;
   return best; }
 async function loadLatest(){
   let d=projDir; if(!d||!(await dirAllowed(d).catch(()=>false))) d=await pickDir(); if(!d) return;
-  let b; try{ b=await newestXpj(d); }catch(e){ say("Could not read the folder “"+d.name+"”: "+e.message+". Choose it again with 📁.",true); return; }
-  if(!b){ say("No .xpj project found in “"+d.name+"”. Run the sync script first, or choose another folder with 📁.",true); return; }
+  let b; try{ b=await newestXpj(d); }catch(e){ say("Could not read the folder “"+d.name+"”: "+e.message+". Choose it again with the folder button.",true); return; }
+  if(!b){ say("No .xpj project found in “"+d.name+"”. Run the sync script first, or choose another folder with the folder button.",true); return; }
   const when=new Date(b.f.lastModified).toLocaleString([], {dateStyle:"short",timeStyle:"short"}), key=b.rel+"|"+b.f.lastModified;
-  if(key===latestSeen&&targetsFrom===b.f.name){ say("“"+b.rel+"” (saved "+when+") is still the newest project and is already loaded. Save on the MPC and sync to get a newer one."); return; }
-  latestSeen=key; await readProject(b.f,b.rel+" (saved "+when+")"); }
+  if(key===latestSeen&&targetsFrom===b.f.name){ say("“"+b.rel+"” (saved "+when+") is still the newest project and is already loaded. A newer save on the MPC loads by itself once the sync script has copied it."); return; }
+  latestSeen=key; latestTime=Math.max(latestTime,b.f.lastModified); await readProject(b.f,b.rel+" (saved "+when+")"); follow(true); }
+/* Watch the folder: a project saved later than the newest one seen loads by itself. */
+let latestTime=0, watchTimer=null, watching=false;
+function follow(on){ clearInterval(watchTimer); watchTimer=on?setInterval(watchTick,3000):null; $("bLatest").classList.toggle("follow",on);
+  const t=on?"Watching “"+projDir.name+"”: a project saved on the MPC loads here by itself (keep the sync script running). Click to load the newest project now.":"Load the latest MPC project: the newest project in your MPC projects folder, the folder the sync script copies the MPC’s projects into. The first time, it asks which folder that is. After that the editor watches the folder: a newer save loads by itself.";
+  $("bLatest").title=t; $("bLatest").setAttribute("aria-label",on?"Load the latest MPC project (watching the folder)":"Load the latest MPC project"); }
+async function watchTick(){ if(watching||busy||!projDir) return; watching=true;
+  try{ if((await projDir.queryPermission({mode:"read"}))!=="granted"){ follow(false); return; }
+    const b=await newestXpj(projDir); if(!b||b.f.lastModified<=latestTime) return;
+    latestTime=b.f.lastModified; latestSeen=b.rel+"|"+b.f.lastModified;
+    const when=new Date(b.f.lastModified).toLocaleTimeString([], {timeStyle:"short"}), btn=$("bLatest");
+    btn.classList.remove("fresh"); void btn.offsetWidth; btn.classList.add("fresh");
+    await readProject(b.f,b.rel+", saved on the MPC at "+when);
+  }catch(e){ follow(false); say("Stopped watching the MPC projects folder: "+e.message+". Click “Load the latest MPC project” to start again.",true); }
+  finally{ watching=false; } }
 async function pickProject(){
   if(!FS||!projDir) return $("fProj").click();
   try{ const [h]=await showOpenFilePicker({id:"mpc-projects",startIn:projDir,types:[{description:"MPC project",accept:{"application/octet-stream":[".xpj"]}}]}); readProject(await h.getFile()); }
   catch(e){ if(e.name!=="AbortError") $("fProj").click(); } }
 if(FS){ $("bLatest").hidden=false; $("bDir").hidden=false; $("bLatest").onclick=loadLatest; $("bDir").onclick=pickDir;
-  idb("readonly",s=>s.get("projDir")).then(d=>{ if(d){ projDir=d; dirTitle(); } }).catch(()=>{}); }
+  idb("readonly",s=>s.get("projDir")).then(async d=>{ if(!d) return; projDir=d; dirTitle();
+    if((await d.queryPermission({mode:"read"}))==="granted"){ const b=await newestXpj(d).catch(()=>null); if(b){ latestTime=b.f.lastModified; latestSeen=b.rel+"|"+b.f.lastModified; } follow(true); } }).catch(()=>{}); }
 $("bProj").onclick=pickProject; $("fProj").onchange=e=>{ if(e.target.files[0]) readProject(e.target.files[0]); e.target.value=""; };
 document.addEventListener("dragover",e=>e.preventDefault());
 document.addEventListener("drop",e=>{ e.preventDefault(); const fl=[...e.dataTransfer.files]; const x=fl.find(f=>/\.xpj$/i.test(f.name)); const s=fl.filter(f=>/\.(syx|zip)$/i.test(f.name)); if(s.length) readFiles(s); if(x) readProject(x); });
