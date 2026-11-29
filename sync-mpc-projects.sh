@@ -89,6 +89,12 @@ done <<EOF
 $list
 EOF
 
+if [ $((new + same + failed)) = 0 ]; then
+  echo "No projects (.xpj) found in: $roots"
+  echo "Find where they are with: ssh root@$host \"find /nvme /media /mnt -name '*.xpj' 2>/dev/null | head\""
+  echo "then add that folder: MPC_ROOTS=\"$roots:/that/folder\" sh $0"
+  return 1
+fi
 [ -n "$watch" ] && [ "$new" = 0 ] && [ "$failed" = 0 ] && return 0
 [ -z "$newname" ] || echo "Last saved on the MPC: $newname ($(date -d "@$newest" "+%Y-%m-%d %H:%M"))"
 echo "$(date +%H:%M:%S) Done: $new copied, $same unchanged, $failed failed. Folder: $dest"
