@@ -49,7 +49,7 @@ Browsers only allow MIDI on `localhost` or `https://`. Serving from another mach
 
 ### Port menus
 
-The editor picks the ports itself; they are not per-mode settings. Click **⚙** next to Connect to show or hide the three menus. They open by themselves if no Launch Control XL 3 port is found.
+The editor picks the ports itself; they are not per-mode settings. Click the **gear** button next to Connect to show or hide the three menus. They open by themselves if no Launch Control XL 3 port is found.
 
 | Menu | What it's for | Default |
 |---|---|---|
