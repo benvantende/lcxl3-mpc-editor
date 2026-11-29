@@ -53,9 +53,11 @@ The small grey text next to the title, such as `version 2026-11-18 14:45`, tells
 
 **You should see** a green dot and **Connected**. The buttons in the row below become clickable.
 
+**After the first time** you don't need to click Connect: once Chrome allows MIDI for the editor, it connects by itself when you open it, and also when you plug the controller in later. Connecting only opens the ports; nothing is sent to the controller until you send something or load an MPC project. If Chrome asks again each time (this can happen when the editor is opened as a file), click Connect as before.
+
 ![The controller row after connecting](images/02-connected.png)
 
-The editor picks the MIDI ports for you, and you normally never touch them. They are hidden behind the **⚙** button next to Connect: click it to show the three menus (**MIDI in**, **MIDI out** and **Mode switch**), and again to hide them. Hover over a label to see what it is for. If the editor can't find the controller, the menus open by themselves; if they show only "Midi Through", the computer does not see the controller: see [Troubleshooting](#10-troubleshooting).
+The editor picks the MIDI ports for you, and you normally never touch them. They are hidden behind the **gear** button next to Connect: click it to show the three menus (**MIDI in**, **MIDI out** and **Mode switch**), and again to hide them. Hover over a label to see what it is for. If the editor can't find the controller, the menus open by themselves; if they show only "Midi Through", the computer does not see the controller: see [Troubleshooting](#10-troubleshooting).
 
 ## 4. Load what is on the controller
 

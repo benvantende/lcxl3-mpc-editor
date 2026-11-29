@@ -668,13 +668,14 @@ function listPorts(){
   const sd=$("sDaw"), keep=sd.value; sd.innerHTML=""; sd.add(new Option("No mode switching","")); let pick="";
   for(const p of dev.acc.outputs.values()){ sd.add(new Option(p.name,p.id)); if(!pick&&/lcxl3|launch control xl/i.test(p.name)&&/daw|out2/i.test(p.name)) pick=p.id; }
   sd.value=[...sd.options].some(o=>o.value===keep&&keep)?keep:pick; $("bPorts").hidden=false; bindPorts();
-  if(!(dev.inp&&dev.out)) showPorts(true);
+  if(!(dev.inp&&dev.out)&&!dev.quiet) showPorts(true);
 }
-async function connect(){
+async function connect(auto){
   if(!navigator.requestMIDIAccess){ say("This browser cannot talk to MIDI devices. Use Chrome, Edge or another Chromium browser for the controller connection.",true); return; }
-  try{ dev.acc=await navigator.requestMIDIAccess({sysex:true}); dev.acc.onstatechange=()=>listPorts(); listPorts(); $("bConn").textContent="Rescan";
+  try{ dev.quiet=auto===true; dev.acc=await navigator.requestMIDIAccess({sysex:true}); dev.acc.onstatechange=()=>listPorts(); listPorts(); $("bConn").textContent="Rescan";
+    if(auto===true){ if(dev.inp&&dev.out) say($("status").textContent.replace(/ ?Controller connected( by itself)?\.$/,"")+" Controller connected by itself."); return; }
     say(dev.inp&&dev.out?"Controller connected.":"MIDI is allowed, but no Launch Control XL 3 port was picked. Choose the ports by hand next to the Connect button.",!(dev.inp&&dev.out)); }
-  catch(e){ say("MIDI access was refused: "+e.message+". If the editor was opened as a local file, try serving it from localhost.",true); }
+  catch(e){ if(auto===true) return; say("MIDI access was refused: "+e.message+". If the editor was opened as a local file, try serving it from localhost.",true); }
 }
 async function readSlot(slot){
   const parts=[];
@@ -710,7 +711,7 @@ async function readCopy(slot){
   return null;
 }
 const UNDO=" “Undo last send” puts back what was there before.";
-$("bConn").onclick=connect;
+$("bConn").onclick=()=>connect();
 function showPorts(on){ $("ports").hidden=!on; const b=$("bPorts"), t=on?"Hide MIDI ports":"Show MIDI ports"; b.setAttribute("aria-expanded",on); b.title=t; b.setAttribute("aria-label",t); }
 $("bPorts").onclick=()=>showPorts($("ports").hidden);
 for(const id of ["sIn","sOut","sDaw"]) $(id).onchange=bindPorts;
@@ -767,6 +768,8 @@ function pushValues(){
 $("bSaveOne").textContent="Save this mode ("+(HOSTED?".zip":".syx")+")"; $("bSaveAll").textContent="Save all modes (.zip)";
 if(HOSTED){ $("bConn").disabled=true; $("dState").textContent="Only available in the local copy of the editor"; }
 loadBackup();
+// Connect by itself when Chrome already allows MIDI for this page: connecting only opens the ports, it sends nothing.
+if(!HOSTED&&navigator.requestMIDIAccess&&navigator.permissions) navigator.permissions.query({name:"midi",sysex:true}).then(p=>{ if(p.state==="granted") connect(true); }).catch(()=>{});
 const restored=restoreSession();
 if(restored!==null){ sel=0x10; multi=[]; render(); say("Restored your last session"+(restored?" from "+restored.replace(/\./g,":").replace(/:(\d\d)$/,""):"")+". Edits not yet saved to a file are marked with a dot."); }
 else { pages=[...Array(15)].map((_,i)=>blankMode(i+1)); render(); say("Started with 15 empty modes. Open your own modes, or connect and read them from the controller"+(SAMPLE.length?", or load the MPC example set from the list on the left.":".")); }
