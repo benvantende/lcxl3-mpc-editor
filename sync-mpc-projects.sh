@@ -23,7 +23,7 @@ dest="$here/MPC projects"
 hostfile="$here/.mpc-host"
 roots=${MPC_ROOTS:-/media/MPC SSD/TRACKS:/nvme/MPC Documents}
 
-watch=
+watch=; told=
 if [ "${1:-}" = --watch ]; then watch=1; shift; fi
 host=${1:-}
 [ -n "$host" ] || host=$(cat "$hostfile" 2>/dev/null || true)
@@ -92,6 +92,8 @@ $list
 EOF
 
 if [ $((new + same + failed)) = 0 ]; then
+  [ -z "$told" ] || return 1
+  [ -z "$watch" ] || told=1
   echo "No projects (.xpj) found in: $roots"
   echo "Find where they are with: ssh root@$host \"find /media/ /nvme/ -name '*.xpj' 2>/dev/null | head\""
   echo "then add that folder: MPC_ROOTS=\"$roots:/that/folder\" sh $0"
