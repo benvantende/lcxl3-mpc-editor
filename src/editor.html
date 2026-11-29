@@ -416,7 +416,7 @@ function ctlButton(id){
     if(tv!=null){ const m=document.createElement("span"); m.className="tmark"+(lv!=null&&Math.abs(lv-tv)<=1?" ok":""); m.style.top=((1-tv/127)*82+10)+"px"; m.title="Put the fader here to match the MPC project ("+tv+")"; s.appendChild(m); }
     b.appendChild(s); }
   else { const s=document.createElement("span"); s.className="pad"; const st=document.createElement("span"); st.className="strip"; for(const x of [v.type?v.col:0,v.type?v.on:0]){ const i=document.createElement("i"); paint(i,x); st.appendChild(i);} s.appendChild(st); b.appendChild(s); }
-  const lab=getLabel(p,id), l=document.createElement("span"); l.className="lab"+(lab.trim()?"":" empty"); l.textContent=lab.trim()||"no label"; b.appendChild(l);
+  const lab=getLabel(p,id), l=document.createElement("span"); l.className="lab"+(lab.trim()?"":" empty"); l.textContent=lab.slice(0,LABEL_MAX).trim()||"no label"; b.appendChild(l);
   const c=document.createElement("span"); c.className="cc"; c.textContent=caption(t); b.appendChild(c);
   // Fixed-size value box. At rest it shows one value: the controller's (red when it
   // differs from the MPC project), or the project's (orange) if the control hasn't
@@ -508,7 +508,7 @@ function renderInsp(){
   const mixOpt=(sel,val)=>{ if(val===MIX){ sel.add(new Option("— mixed —",""),0); sel.value=""; } else sel.value=val; };
   const num=(val,max)=>{ const n=numIn(val===MIX?"":val,max); if(val===MIX) n.placeholder="mixed"; return n; };
   if(one){
-    const lab=document.createElement("input"); lab.type="text"; lab.maxLength=LABEL_MAX; lab.spellcheck=false; lab.value=getLabel(p,id0); field(a,"Label on the controller display (up to "+LABEL_MAX+" characters)","iLab",lab);
+    const lab=document.createElement("input"); lab.type="text"; lab.maxLength=LABEL_MAX; lab.spellcheck=false; lab.value=getLabel(p,id0); field(a,"Label on the controller display (max "+LABEL_MAX+")","iLab",lab);
     lab.oninput=e=>{ setLabel(p,id0,e.target.value); touch(); const o=$("c"+id0).querySelector(".lab"), x=e.target.value.trim(); o.textContent=x||"no label"; o.classList.toggle("empty",!x); };
   } else { const n=document.createElement("p"); n.className="note"; n.style.margin="0 0 12px"; n.textContent="Changes apply to all selected controls; “mixed” means they differ. Shift-click a control to add or remove it, click without Shift to select just one."; a.appendChild(n); }
   const editable=x=>[0,1,2,3].includes(x), T=same(w=>w.type);
