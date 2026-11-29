@@ -224,8 +224,9 @@ function concat(arrs){ const out=new Uint8Array(arrs.reduce((a,b)=>a+b.length,0)
 const emitSyx=(pg,slot)=>concat(emitFrames(pg,slot));
 function findCtl(pg,id){ for(const f of pg.frames) for(const t of f.toks) if(t.t==="ctl"&&t.id===id) return t; return null; }
 function getLabel(pg,id){ for(const f of pg.frames) for(const t of f.toks) if(t.t==="lab"&&t.id===id) return dec1(t.b); return ""; }
+const LABEL_MAX=19; // characters the controller shows for a control label
 function setLabel(pg,id,text){
-  const b=enc1(text.slice(0,31)), f=pg.frames[id<0x28?0:1], toks=f.toks;
+  const b=enc1(text.slice(0,LABEL_MAX)), f=pg.frames[id<0x28?0:1], toks=f.toks;
   const at=toks.findIndex(t=>t.t==="lab"&&t.id===id);
   if(at>=0){ toks[at].b=b; return; }
   if(!b.length) return;
@@ -507,7 +508,7 @@ function renderInsp(){
   const mixOpt=(sel,val)=>{ if(val===MIX){ sel.add(new Option("— mixed —",""),0); sel.value=""; } else sel.value=val; };
   const num=(val,max)=>{ const n=numIn(val===MIX?"":val,max); if(val===MIX) n.placeholder="mixed"; return n; };
   if(one){
-    const lab=document.createElement("input"); lab.type="text"; lab.maxLength=31; lab.spellcheck=false; lab.value=getLabel(p,id0); field(a,"Label on the controller display","iLab",lab);
+    const lab=document.createElement("input"); lab.type="text"; lab.maxLength=LABEL_MAX; lab.spellcheck=false; lab.value=getLabel(p,id0); field(a,"Label on the controller display (up to "+LABEL_MAX+" characters)","iLab",lab);
     lab.oninput=e=>{ setLabel(p,id0,e.target.value); touch(); const o=$("c"+id0).querySelector(".lab"), x=e.target.value.trim(); o.textContent=x||"no label"; o.classList.toggle("empty",!x); };
   } else { const n=document.createElement("p"); n.className="note"; n.style.margin="0 0 12px"; n.textContent="Changes apply to all selected controls; “mixed” means they differ. Shift-click a control to add or remove it, click without Shift to select just one."; a.appendChild(n); }
   const editable=x=>[0,1,2,3].includes(x), T=same(w=>w.type);

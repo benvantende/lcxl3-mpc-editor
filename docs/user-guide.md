@@ -81,9 +81,9 @@ Keep that zip somewhere safe. It is your backup: whatever you do later, you can 
 - **The orange bar:** tells you what just happened. Red means something went wrong, with what to do about it.
 - **Above the controller:** the mode's name, and buttons to change the whole mode. Hover over each for its name:
   - **Move to channel:** puts every control in this mode on one MIDI channel.
-  - **↺ Revert mode:** undoes all changes to this mode since it was opened or read.
-  - **↑ ↓ Move mode up / down:** swaps it with the mode above or below.
-  - **⊘ Clear mode:** resets every control to a plain CC with no label. Revert undoes it.
+  - **Revert mode** (circular arrow): undoes all changes to this mode since it was opened or read.
+  - **Move mode up / down** (arrows): swaps it with the mode above or below.
+  - **Clear mode** (eraser): resets every control to a plain CC with no label. Revert undoes it.
 
 ## 6. Change a control and send it
 
@@ -91,7 +91,7 @@ Changes in the editor stay in the editor until you send them. You can try things
 
 1. Click a mode on the left, then click a knob, fader or button in the drawing.
 2. In the side panel, change what you want:
-   - **Label on the controller display:** the name shown on the controller's screen.
+   - **Label on the controller display:** the name shown on the controller's screen, up to 19 characters (the most it shows).
    - **Message:** usually **CC**. Choose **Off** for a control that should send nothing.
    - **CC number** and **MIDI channel:** what the control sends. These must match what the receiving device (for example your MPC) has learned.
    - **Minimum value / Maximum value:** the range it sends, normally 0 to 127.

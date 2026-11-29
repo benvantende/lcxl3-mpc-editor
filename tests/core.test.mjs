@@ -36,6 +36,12 @@ test("labels can be added and removed without changing anything else", () => {
   assert.notEqual(X.getLabel(m, 0x1a), "Filter");
 });
 
+test("labels are cut to the 19 characters the controller shows", () => {
+  const m = X.blankMode(3);
+  X.setLabel(m, 0x1a, "Abcdefghijklmnopqrstuvwxyz");
+  assert.equal(X.getLabel(X.parseSyx(X.emitSyx(m)), 0x1a), "Abcdefghijklmnopqrs");
+});
+
 test("the slot number is written into each half when sending", () => {
   const frames = X.emitFrames(X.blankMode(1), 6);
   for (const f of frames) { assert.equal(f[8], 0x45); assert.equal(f[10], 6); }
