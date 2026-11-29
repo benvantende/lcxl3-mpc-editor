@@ -48,12 +48,10 @@ The small grey text next to the title, such as `version 2026-11-18 14:45`, tells
 
 1. **Close Novation Components** if it is open in another tab. Only one program at a time can talk to the controller.
 2. Plug the controller into the computer with the USB cable. Its screen and lights come on.
-3. In the editor, click **Connect** (top left, in the "Controller" row).
+3. In the editor, click **Connect** (top left, in the "Controller" row). Until you do, the button pulses softly as a reminder.
 4. The browser asks whether the page may use your MIDI devices. Click **Allow**.
 
 **You should see** a green dot and **Connected**. The buttons in the row below become clickable.
-
-**After the first time** you don't need to click Connect: once Chrome allows MIDI for the editor, it connects by itself when you open it, and also when you plug the controller in later. Connecting only opens the ports; nothing is sent to the controller until you send something or load an MPC project. If Chrome asks again each time (this can happen when the editor is opened as a file), click Connect as before.
 
 ![The controller row after connecting](images/02-connected.png)
 

@@ -29,6 +29,9 @@ header{gap:8px 6px;padding:10px 12px}
 header .ico{align-self:stretch;min-width:36px}
 .ico{display:inline-flex;align-items:center;justify-content:center}
 .ic{width:17px;height:17px;flex:none;display:block}
+#bConn.pulse{animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,176,0,0);border-color:var(--line)}50%{box-shadow:0 0 0 4px rgba(255,176,0,.22);border-color:var(--accent)}}
+@media (prefers-reduced-motion:reduce){#bConn.pulse{animation:none;border-color:var(--accent)}}
 #bLatest.follow{border-color:var(--ok);color:var(--ok)}
 #bLatest.fresh .ic{animation:spin .7s ease-out}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -155,7 +158,7 @@ dialog .btns{display:grid;gap:8px}
 </header>
 <div class="bar" id="devbar">
   <span class="t">Controller</span><span class="dot" id="dDot"></span><span id="dState">Not connected</span>
-  <button id="bConn" type="button">Connect</button>
+  <button id="bConn" type="button" class="pulse">Connect</button>
   <button id="bPorts" class="ico" type="button" hidden aria-expanded="false" aria-controls="ports" title="Show MIDI ports" aria-label="Show MIDI ports" data-icon="settings"></button>
   <span id="ports" hidden><label class="pl" for="sIn" title="Where the editor listens: the controller’s replies when reading slots, and the live fader and knob values. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode.">MIDI in</label><select id="sIn" title="Where the editor listens: the controller’s replies when reading slots, and the live fader and knob values. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode."></select><label class="pl" for="sOut" title="Where the editor sends from: reading and writing modes, and the values of a loaded MPC project. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode.">MIDI out</label><select id="sOut" title="Where the editor sends from: reading and writing modes, and the values of a loaded MPC project. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode."></select><label class="pl" for="sDaw" title="The controller’s second (DAW) port: switches modes and follows the mode you pick on the controller. Default: the controller’s DAW port (for example “LCXL3 1 DAW”). Not per mode.">Mode switch</label><select id="sDaw" title="The controller’s second (DAW) port: switches modes and follows the mode you pick on the controller. Default: the controller’s DAW port (for example “LCXL3 1 DAW”). Not per mode."></select></span>
   <label for="cFollow" title="With the box ticked, clicking a mode in the Mode Select list also switches the controller to that mode. Untick it to browse and edit modes in the editor without the controller changing, for example while you’re playing."><input id="cFollow" type="checkbox" checked> Follow mode</label>
@@ -668,14 +671,13 @@ function listPorts(){
   const sd=$("sDaw"), keep=sd.value; sd.innerHTML=""; sd.add(new Option("No mode switching","")); let pick="";
   for(const p of dev.acc.outputs.values()){ sd.add(new Option(p.name,p.id)); if(!pick&&/lcxl3|launch control xl/i.test(p.name)&&/daw|out2/i.test(p.name)) pick=p.id; }
   sd.value=[...sd.options].some(o=>o.value===keep&&keep)?keep:pick; $("bPorts").hidden=false; bindPorts();
-  if(!(dev.inp&&dev.out)&&!dev.quiet) showPorts(true);
+  if(!(dev.inp&&dev.out)) showPorts(true);
 }
-async function connect(auto){
+async function connect(){
   if(!navigator.requestMIDIAccess){ say("This browser cannot talk to MIDI devices. Use Chrome, Edge or another Chromium browser for the controller connection.",true); return; }
-  try{ dev.quiet=auto===true; dev.acc=await navigator.requestMIDIAccess({sysex:true}); dev.acc.onstatechange=()=>listPorts(); listPorts(); $("bConn").textContent="Rescan";
-    if(auto===true){ if(dev.inp&&dev.out) say($("status").textContent.replace(/ ?Controller connected( by itself)?\.$/,"")+" Controller connected by itself."); return; }
+  try{ dev.acc=await navigator.requestMIDIAccess({sysex:true}); dev.acc.onstatechange=()=>listPorts(); listPorts(); $("bConn").textContent="Rescan";
     say(dev.inp&&dev.out?"Controller connected.":"MIDI is allowed, but no Launch Control XL 3 port was picked. Choose the ports by hand next to the Connect button.",!(dev.inp&&dev.out)); }
-  catch(e){ if(auto===true) return; say("MIDI access was refused: "+e.message+". If the editor was opened as a local file, try serving it from localhost.",true); }
+  catch(e){ say("MIDI access was refused: "+e.message+". If the editor was opened as a local file, try serving it from localhost.",true); }
 }
 async function readSlot(slot){
   const parts=[];
@@ -711,7 +713,7 @@ async function readCopy(slot){
   return null;
 }
 const UNDO=" “Undo last send” puts back what was there before.";
-$("bConn").onclick=()=>connect();
+$("bConn").onclick=()=>{ $("bConn").classList.remove("pulse"); connect(); };
 function showPorts(on){ $("ports").hidden=!on; const b=$("bPorts"), t=on?"Hide MIDI ports":"Show MIDI ports"; b.setAttribute("aria-expanded",on); b.title=t; b.setAttribute("aria-label",t); }
 $("bPorts").onclick=()=>showPorts($("ports").hidden);
 for(const id of ["sIn","sOut","sDaw"]) $(id).onchange=bindPorts;
@@ -766,10 +768,8 @@ function pushValues(){
   return "Sent "+msgs.length+" value"+(msgs.length>1?"s":"")+" to the controller."+(onFad?" Move the faders to their marks by hand.":"");
 }
 $("bSaveOne").textContent="Save this mode ("+(HOSTED?".zip":".syx")+")"; $("bSaveAll").textContent="Save all modes (.zip)";
-if(HOSTED){ $("bConn").disabled=true; $("dState").textContent="Only available in the local copy of the editor"; }
+if(HOSTED){ $("bConn").disabled=true; $("bConn").classList.remove("pulse"); $("dState").textContent="Only available in the local copy of the editor"; }
 loadBackup();
-// Connect by itself when Chrome already allows MIDI for this page: connecting only opens the ports, it sends nothing.
-if(!HOSTED&&navigator.requestMIDIAccess&&navigator.permissions) navigator.permissions.query({name:"midi",sysex:true}).then(p=>{ if(p.state==="granted") connect(true); }).catch(()=>{});
 const restored=restoreSession();
 if(restored!==null){ sel=0x10; multi=[]; render(); say("Restored your last session"+(restored?" from "+restored.replace(/\./g,":").replace(/:(\d\d)$/,""):"")+". Edits not yet saved to a file are marked with a dot."); }
 else { pages=[...Array(15)].map((_,i)=>blankMode(i+1)); render(); say("Started with 15 empty modes. Open your own modes, or connect and read them from the controller"+(SAMPLE.length?", or load the MPC example set from the list on the left.":".")); }
