@@ -171,6 +171,31 @@ The editor can read an MPC project and show, for each control, what it drives an
 
 The editor only reads the project; it never changes it.
 
+#### Faster: copy projects from the MPC over the network
+
+If the MPC is on the same network as your computer, the script **`sync-mpc-projects.sh`** (in the repository, next to `LCXL3.html`) copies the MPC's projects for you over SSH. No Controller mode, no USB stick. It only reads from the MPC, copies only new or changed projects into an **`MPC projects`** folder next to the script, and never deletes anything.
+
+What you need:
+
+- **SSH switched on** on the MPC: on MPC OS 3.10 or later, Menu > Preferences > Enhancements, then the developer panel. Look up the MPC's IP address there or in your router.
+- **A terminal on the computer that runs the editor.** On a Chromebook, switch on the Linux development environment (Settings > About ChromeOS > Developers) and open **Terminal**. Put the script in **Linux files**, or in a folder you share with Linux (right-click the folder in Files > Share with Linux), so the browser and the script see the same folder. If `ssh` is missing, install it with `sudo apt install openssh-client`.
+
+Then:
+
+1. In the terminal, go to the folder with the script and run it once with the MPC's address:
+   ```sh
+   sh sync-mpc-projects.sh 192.168.1.50
+   ```
+   It remembers the address; after that `sh sync-mpc-projects.sh` is enough. If your projects are on an SD card or USB drive in the MPC, add that location: `MPC_ROOTS="/nvme/MPC Documents:/media/…" sh sync-mpc-projects.sh`.
+2. To pick up every save straight away, leave it running with **`--watch`**: it checks the MPC every 5 seconds. Stop it with Ctrl+C.
+3. In the editor, click **↻** (Load the latest MPC project). The first time, choose the `MPC projects` folder; Chrome may ask whether the editor may view it (choose **Allow on every visit** if offered). The **📁** button next to it chooses another folder.
+
+**You should see** "Loaded N assigned CCs from … (saved …)" with the project's folder and when it was saved on the MPC. With the controller connected, its values are sent straight away (8.4). Click ↻ again after the next save on the MPC. If nothing newer has arrived, the editor says the newest project is already loaded.
+
+**Load MPC project (.xpj)** then also opens in that folder, for loading an older project.
+
+↻ and 📁 need Chrome's folder access. They don't appear in browsers without it; there, use **Load MPC project (.xpj)**.
+
 ### 8.4 Start a session with matching values
 
 The controller remembers its own values per mode, which may not match your MPC project. Loading the project lines them up for you:

@@ -25,16 +25,18 @@ button:disabled{opacity:.45;cursor:default}
 button.primary{background:var(--accent);border-color:var(--accent);color:#1a1300;font-weight:600}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 header,.bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
-header h1{font-size:16px;font-weight:600;margin:0 12px 0 0;letter-spacing:.02em}
+header{gap:8px 6px;padding:10px 12px}
+header .ico{align-self:stretch;min-width:36px}
+header h1{font-size:16px;font-weight:600;margin:0 6px 0 0;letter-spacing:.02em}
 .sp{flex:1}
-.build{font:11px var(--mono);color:var(--muted);margin-right:8px}
-.bar{background:#191b1f;padding:8px 16px}
+.build{font:11px var(--mono);color:var(--muted);margin-right:4px}
+.bar{background:#191b1f;padding:8px 12px}
 .bar .t{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600;margin-right:4px}
 .bar select{background:#0d0e10;border:1px solid var(--line);border-radius:5px;padding:5px 6px;max-width:190px}
 .bar .pl{margin-left:6px}
 .bar .brk{flex-basis:100%;height:0}
 #ports{display:contents}
-.bar .ico{font-size:15px;line-height:1;padding:5px 9px}
+header .ico,.bar .ico{font-size:15px;line-height:1;padding:5px 9px}
 .bar label{font-size:12.5px;color:var(--muted);display:flex;gap:5px;align-items:center}
 .dot{width:9px;height:9px;border-radius:50%;background:#555;display:inline-block}
 .dot.on{background:var(--ok);box-shadow:0 0 6px var(--ok)}
@@ -134,9 +136,11 @@ dialog .btns{display:grid;gap:8px}
 </head>
 <body>
 <header>
-  <h1>LCXL3 Mode Editor</h1><span class="build" title="Version of this editor">version 2026-11-28 22:26</span>
+  <h1>LCXL3 Mode Editor</h1><span class="build" title="Version of this editor">version 2026-11-29 19:16</span>
   <button id="bOpen" type="button">Open modes (.syx or .zip)</button>
   <button id="bProj" type="button" title="Shows what each control drives in the MPC project and its saved value. When the controller is connected, those values are also sent to it, so its screen and LEDs start where the project is. The project file itself is never changed.">Load MPC project (.xpj)</button>
+  <button id="bLatest" class="ico" type="button" hidden aria-label="Load the latest MPC project" title="Load the latest MPC project: the newest project in your MPC projects folder, the folder the sync script copies the MPC’s projects into. Save on the MPC, sync, then click this. The first time, it asks which folder that is.">↻</button>
+  <button id="bDir" class="ico" type="button" hidden title="Choose the MPC projects folder" aria-label="Choose the MPC projects folder">📁</button>
   <input id="fSyx" class="hid" type="file" accept=".syx,.zip" multiple tabindex="-1" aria-hidden="true">
   <input id="fProj" class="hid" type="file" accept=".xpj" tabindex="-1" aria-hidden="true">
   <span class="sp"></span>
@@ -546,17 +550,44 @@ async function place(list,skipped,what,at){
     say((one?"Mode "+(at+1)+" replaced with "+list[0].name:"Modes "+(start+1)+"–"+(start+cnt)+" replaced")+"."+skipped); }
   else { loadSet(list); say("Opened "+Math.min(n,15)+" mode"+(n>1?"s":"")+", replacing the previous set."+(n<15?" Slots "+(n+1)+"–15 are empty.":"")+over+skipped); }
 }
-async function readProject(f){
-  try{ say("Reading "+f.name+" …");
+async function readProject(f,label){
+  try{ label=label||f.name; say("Reading "+label+" …");
     const txt=await new Response(f.stream().pipeThrough(new DecompressionStream("gzip"))).text();
     const j=JSON.parse(txt.slice(txt.indexOf("{"))); TARGETS=projectTargets(j.data||j); targetsFrom=f.name; for(const k in live) delete live[k]; render(); queueSession();
-    const n=Object.keys(TARGETS).length, base="Loaded "+n+" assigned CC"+(n===1?"":"s")+" from "+f.name+".";
+    const n=Object.keys(TARGETS).length, base="Loaded "+n+" assigned CC"+(n===1?"":"s")+" from "+label+".";
     if(dev.inp&&dev.out&&!busy){ pushPending=false; await guard(async()=>say(base+" "+pushValues())); }
     else { pushPending=n>0; say(base+(n?" The values are sent to the controller as soon as it is connected.":"")); }
   }catch(e){ say("Could not read that project: "+e.message+".",true); }
 }
 $("bOpen").onclick=()=>$("fSyx").click(); $("fSyx").onchange=e=>{ if(e.target.files.length) readFiles([...e.target.files]); e.target.value=""; };
-$("bProj").onclick=()=>$("fProj").click(); $("fProj").onchange=e=>{ if(e.target.files[0]) readProject(e.target.files[0]); e.target.value=""; };
+/* MPC projects folder: remembered between sessions (Chrome's folder access, page only) */
+const FS=typeof showDirectoryPicker==="function";
+let projDir=null, latestSeen="";
+function idb(mode,fn){ return new Promise((ok,no)=>{ const r=indexedDB.open("lcxl3",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onerror=()=>no(r.error);
+  r.onsuccess=()=>{ try{ const t=r.result.transaction("kv",mode), q=fn(t.objectStore("kv")); t.oncomplete=()=>ok(q&&q.result); t.onerror=()=>no(t.error); }catch(e){ no(e); } }; }); }
+async function dirAllowed(d){ const o={mode:"read"}; return (await d.queryPermission(o))==="granted"||(await d.requestPermission(o))==="granted"; }
+async function pickDir(){ try{ const d=await showDirectoryPicker({id:"mpc-projects",mode:"read",startIn:projDir||"documents"}); projDir=d; try{ await idb("readwrite",s=>s.put(d,"projDir")); }catch(e){} dirTitle(); return d; }
+  catch(e){ if(e.name!=="AbortError") say("This browser does not allow folder access here ("+e.message+"). Open LCXL3.html directly in Chrome, or use Load MPC project.",true); return null; } }
+function dirTitle(){ const t=projDir?"MPC projects folder: “"+projDir.name+"”. Click to choose another.":"Choose the MPC projects folder"; $("bDir").title=t; $("bDir").setAttribute("aria-label",t); }
+async function newestXpj(d,path=""){ let best=null;
+  for await(const [n,h] of d.entries()){ if(n.startsWith(".")) continue;
+    if(h.kind==="directory"){ const b=await newestXpj(h,path+n+"/"); if(b&&(!best||b.f.lastModified>best.f.lastModified)) best=b; }
+    else if(/\.xpj$/i.test(n)){ const f=await h.getFile(); if(!best||f.lastModified>best.f.lastModified) best={f,rel:path+n}; } }
+  return best; }
+async function loadLatest(){
+  let d=projDir; if(!d||!(await dirAllowed(d).catch(()=>false))) d=await pickDir(); if(!d) return;
+  let b; try{ b=await newestXpj(d); }catch(e){ say("Could not read the folder “"+d.name+"”: "+e.message+". Choose it again with 📁.",true); return; }
+  if(!b){ say("No .xpj project found in “"+d.name+"”. Run the sync script first, or choose another folder with 📁.",true); return; }
+  const when=new Date(b.f.lastModified).toLocaleString([], {dateStyle:"short",timeStyle:"short"}), key=b.rel+"|"+b.f.lastModified;
+  if(key===latestSeen&&targetsFrom===b.f.name){ say("“"+b.rel+"” (saved "+when+") is still the newest project and is already loaded. Save on the MPC and sync to get a newer one."); return; }
+  latestSeen=key; await readProject(b.f,b.rel+" (saved "+when+")"); }
+async function pickProject(){
+  if(!FS||!projDir) return $("fProj").click();
+  try{ const [h]=await showOpenFilePicker({id:"mpc-projects",startIn:projDir,types:[{description:"MPC project",accept:{"application/octet-stream":[".xpj"]}}]}); readProject(await h.getFile()); }
+  catch(e){ if(e.name!=="AbortError") $("fProj").click(); } }
+if(FS){ $("bLatest").hidden=false; $("bDir").hidden=false; $("bLatest").onclick=loadLatest; $("bDir").onclick=pickDir;
+  idb("readonly",s=>s.get("projDir")).then(d=>{ if(d){ projDir=d; dirTitle(); } }).catch(()=>{}); }
+$("bProj").onclick=pickProject; $("fProj").onchange=e=>{ if(e.target.files[0]) readProject(e.target.files[0]); e.target.value=""; };
 document.addEventListener("dragover",e=>e.preventDefault());
 document.addEventListener("drop",e=>{ e.preventDefault(); const fl=[...e.dataTransfer.files]; const x=fl.find(f=>/\.xpj$/i.test(f.name)); const s=fl.filter(f=>/\.(syx|zip)$/i.test(f.name)); if(s.length) readFiles(s); if(x) readProject(x); });
 

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New **↻** button: loads the newest MPC project in a folder you choose once (the editor remembers it). New script `sync-mpc-projects.sh` copies the MPC's projects into that folder over SSH, once or every 5 seconds with `--watch`, so a project saved on the MPC is one click away. "Load MPC project (.xpj)" opens in that folder too. Needs Chrome's folder access.
+- Header buttons sit a little closer together, so the extra buttons still fit a 1200 px window.
+
 - Hover texts show in a tooltip card (raised, with a white left edge) instead of the browser's own tooltip, the same style as the owner's other apps. It stays inside the window and also appears on keyboard focus.
 
 - Each control's value now sits in a fixed-size box, styled like the editor's input fields, so changing values no longer make the layout jump. At rest it shows one value (red when the controller differs from the MPC project); while you turn a control the value slides up to show the project's value underneath.
