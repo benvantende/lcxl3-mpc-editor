@@ -186,7 +186,7 @@ Then:
    ```sh
    sh sync-mpc-projects.sh 192.168.1.50
    ```
-   It remembers the address; after that `sh sync-mpc-projects.sh` is enough. If your projects are on an SD card or USB drive in the MPC, add that location: `MPC_ROOTS="/nvme/MPC Documents:/media/…" sh sync-mpc-projects.sh`.
+   It remembers the address; after that `sh sync-mpc-projects.sh` is enough. It looks in the TRACKS folder of a drive the MPC shows as **MPC SSD** and in the MPC's internal **MPC Documents**. A drive shows up as `/media/<its name on the MPC>`; if your projects are somewhere else, give the folders yourself: `MPC_ROOTS="/media/MY SD/Projects:/nvme/MPC Documents" sh sync-mpc-projects.sh`.
 2. To pick up every save straight away, leave it running with **`--watch`**: it checks the MPC every 5 seconds. Stop it with Ctrl+C.
 3. In the editor, click **↻** (Load the latest MPC project). The first time, choose the `MPC projects` folder; Chrome may ask whether the editor may view it (choose **Allow on every visit** if offered). The **📁** button next to it chooses another folder.
 

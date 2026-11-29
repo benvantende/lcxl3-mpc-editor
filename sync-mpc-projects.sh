@@ -10,16 +10,18 @@
 # It copies only new or changed projects and never deletes anything here.
 # The MPC needs SSH on (Developer panel); it logs in as root.
 #
-# Projects are looked for in "/nvme/MPC Documents". To add other places, such as
-# an SD card, set MPC_ROOTS to a list separated by colons:
-#   MPC_ROOTS="/nvme/MPC Documents:/media/SDCARD" sh sync-mpc-projects.sh
+# Projects are looked for in "/media/MPC SSD/TRACKS" (a drive the MPC shows as
+# "MPC SSD") and "/nvme/MPC Documents" (internal storage). Drives show up under
+# /media/<name as the MPC shows it>. To look elsewhere, set MPC_ROOTS to a list
+# separated by colons:
+#   MPC_ROOTS="/media/MY SD/Projects:/nvme/MPC Documents" sh sync-mpc-projects.sh
 
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
 dest="$here/MPC projects"
 hostfile="$here/.mpc-host"
-roots=${MPC_ROOTS:-/nvme/MPC Documents}
+roots=${MPC_ROOTS:-/media/MPC SSD/TRACKS:/nvme/MPC Documents}
 
 watch=
 if [ "${1:-}" = --watch ]; then watch=1; shift; fi
@@ -62,7 +64,7 @@ tab=$(printf '\t')
 new=0; same=0; failed=0; newest=0; newname=
 while IFS="$tab" read -r kind t s r f; do
   case $kind in
-    missing) echo "Not found on the MPC (skipped): $t"; continue ;;
+    missing) [ -n "$watch" ] || echo "Not found on the MPC (skipped): $t"; continue ;;
     file) ;;
     *) continue ;;
   esac
@@ -91,7 +93,7 @@ EOF
 
 if [ $((new + same + failed)) = 0 ]; then
   echo "No projects (.xpj) found in: $roots"
-  echo "Find where they are with: ssh root@$host \"find /nvme /media /mnt -name '*.xpj' 2>/dev/null | head\""
+  echo "Find where they are with: ssh root@$host \"find /media/ /nvme/ -name '*.xpj' 2>/dev/null | head\""
   echo "then add that folder: MPC_ROOTS=\"$roots:/that/folder\" sh $0"
   return 1
 fi
