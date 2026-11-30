@@ -12,7 +12,7 @@ It is a single HTML file: there is nothing to install. Open `LCXL3.html` in Chro
 
 ## Quick start
 
-1. Download `LCXL3.html` from the [latest release](https://github.com/benvantende/lcxl3-mpc-editor/releases/latest) and open it in **Chrome** or **Edge** (or Chrome on a Chromebook).
+1. Download `LCXL3.html` from the [latest release](https://github.com/benvantende/xl3mode/releases/latest) and open it in **Chrome** or **Edge** (or Chrome on a Chromebook).
 2. Plug in the controller with a USB cable that carries data, click **Connect** and allow MIDI.
 3. Click **Read all 15 slots**, then **Save all modes** to keep a backup.
 4. Click a control, change it on the right, and click **Send this mode**.
