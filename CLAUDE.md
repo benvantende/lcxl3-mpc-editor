@@ -9,7 +9,7 @@ A single-file, dependency-free browser editor (`LCXL3.html`) for Novation Launch
 ## Working on the code
 
 - Edit `src/editor.html`. Never edit `LCXL3.html` by hand: it is built.
-- Build: `node tools/build.mjs`. Every build stamps the version shown next to the title (`version YYYY-MM-DD HH:MM`); the owner uses it to check which copy they have.
+- Build: `node tools/build.mjs`. Every build stamps the version (`version YYYY-MM-DD HH:MM`) into the tooltip of the info icon next to the title; the owner uses it to check which copy they have.
 - Test: `node --test` (Node 18+, no packages). Commit `src/editor.html` and the rebuilt `LCXL3.html` together.
 - The code between `/*CORE-START*/` and `/*CORE-END*/` must stay free of the page (`document`, `window`), so the tests and the build can run it under Node.
 - No frameworks, no npm packages, no external scripts. The only external resource is the Google Fonts stylesheet, with system fonts as fallback.
@@ -35,6 +35,9 @@ node tools/build.mjs --example example/syx --project example/project.xpj --out m
 ```
 
 ## Conventions the owner has asked for
+
+- Brand: logo mark + word mark **xl3mode** ("xl3" in the accent colour, Montserrat), then "LCXL3 Mode Editor" as tagline, top left. Logo mark: `brand/logo-mark.svg` (house style: dark tile, light shapes, one in the brand colour), with a copy inline in the header. Word mark: `brand/word-mark.svg`, made by `sh brand/make-brand.sh`.
+- Status messages come in with a small glow, then settle to a calmer colour.
 
 - Say "mode", not "page" (the controller's Page buttons are the exception).
 - Control captions read `CC13·CH01`: no spaces, two-digit numbers.

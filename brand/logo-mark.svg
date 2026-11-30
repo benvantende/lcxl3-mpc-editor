@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- xl3mode logo mark (also inline in src/editor.html: change both): a knob (control) with its value arc taking off as an arrow (launch). House style: dark tile, light shapes, one in the brand colour. -->
+  <rect width="64" height="64" rx="14" fill="#3a3f46"/>
+  <path d="M15.6 49.4 A19 19 0 0 1 39.5 17.6" fill="none" stroke="#ffb000" stroke-width="5" stroke-linecap="round"/>
+  <path d="M36.5 9.5 L51 13.8 L41.6 25.2 Z" fill="#ffb000" stroke="#ffb000" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="29" cy="36" r="12.5" fill="#d9dcdf"/>
+  <path d="M29 36 L36 29" stroke="#3a3f46" stroke-width="4" stroke-linecap="round"/>
+</svg>

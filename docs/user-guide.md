@@ -42,7 +42,7 @@ The whole editor is one file: `LCXL3.html`.
 
 ![The editor when opened for the first time](images/01-first-open.png)
 
-The small grey text next to the title, such as `version 2026-11-18 14:45`, tells you which version you have. When you download a newer version, check that this changes.
+The version is in the tooltip of the small **info** icon next to the title (top left, after the xl3mode logo): hover over it to see something like `version 2026-11-18 14:45`. When you download a newer version, check that this changes.
 
 ## 3. Connect the controller
 

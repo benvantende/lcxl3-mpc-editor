@@ -40,7 +40,7 @@ if (projectFile) {
 
 const now = new Date(), z = (n) => String(n).padStart(2, "0");
 const stamp = `version ${now.getFullYear()}-${z(now.getMonth() + 1)}-${z(now.getDate())} ${z(now.getHours())}:${z(now.getMinutes())}`;
-const put = (marker, value) => { if (!html.includes(marker)) throw new Error("marker missing: " + marker); html = html.replace(marker, () => value); };
+const put = (marker, value) => { if (!html.includes(marker)) throw new Error("marker missing: " + marker); html = html.split(marker).join(value); };
 put("/*__PAGES__*/[]", JSON.stringify(pages));
 put("/*__TARGETS__*/{}", JSON.stringify(targets));
 put('/*__TARGETS_FROM__*/""', JSON.stringify(targetsFrom));

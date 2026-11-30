@@ -1,4 +1,6 @@
-# LCXL3 Mode Editor
+<h1><img src="brand/logo-mark.svg" width="48" alt=""> <img src="brand/word-mark.svg" height="48" alt="xl3mode"></h1>
+
+**LCXL3 Mode Editor**
 
 A browser-based editor for the custom modes of the **Novation Launch Control XL 3**, made for playing an **Akai MPC** with it (tested with an MPC Live III).
 

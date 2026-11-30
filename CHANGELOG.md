@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New name and brand: **xl3mode**. Logo mark and word mark top left, with "LCXL3 Mode Editor" next to them. The version moved into the tooltip of the info icon next to the title, to make room.
+- Status messages are calmer: they come in with a small glow and settle to a softer colour that stays readable.
 - Control labels are limited to 19 characters, the most the controller shows. The label under each control in the editor shows at most 19 characters too, as on the controller.
 - The Connect button pulses softly until you click it, as a reminder to connect.
 - New **Load the latest MPC project** button (refresh icon): loads the newest MPC project in a folder you choose once (the editor remembers it), then keeps watching that folder and loads each newer save by itself; the button is green while it watches. New script `sync-mpc-projects.sh` copies the MPC's projects into that folder over SSH, once or every 5 seconds with `--watch`, so a project saved on the MPC is one click away. "Load MPC project (.xpj)" opens in that folder too. Needs Chrome's folder access.

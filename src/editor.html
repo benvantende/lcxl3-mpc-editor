@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LCXL3 Mode Editor</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>xl3mode · LCXL3 Mode Editor</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%233a3f46%22/%3E%3Cpath%20d%3D%22M15.6%2049.4%20A19%2019%200%200%201%2039.5%2017.6%22%20fill%3D%22none%22%20stroke%3D%22%23ffb000%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M36.5%209.5%20L51%2013.8%20L41.6%2025.2%20Z%22%20fill%3D%22%23ffb000%22%20stroke%3D%22%23ffb000%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22/%3E%3Ccircle%20cx%3D%2229%22%20cy%3D%2236%22%20r%3D%2212.5%22%20fill%3D%22%23d9dcdf%22/%3E%3Cpath%20d%3D%22M29%2036%20L36%2029%22%20stroke%3D%22%233a3f46%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Montserrat:wght@700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 :root{
   /* Layout: page list left, controller surface centre, inspector right. One dark hardware world. */
@@ -36,9 +37,15 @@ header .ico{align-self:stretch;min-width:36px}
 #bLatest.fresh .ic{animation:spin .7s ease-out}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#bLatest.fresh .ic{animation:none}}
-header h1{font-size:16px;font-weight:600;margin:0 6px 0 0;letter-spacing:.02em}
+.brand{display:flex;align-items:center;gap:8px;margin-right:4px}
+.brand .mark{width:30px;height:30px;flex:none;display:block}
+.wm{font:800 23px/1 Montserrat,var(--sans);letter-spacing:-.5px;color:var(--ink)}
+.wm b{font-weight:700;color:var(--accent)}
+header h1{font-size:13px;font-weight:500;color:var(--muted);margin:0 0 0 2px;letter-spacing:.02em;white-space:nowrap}
+.info{border:0;background:none;padding:2px;color:var(--muted);cursor:help;display:inline-flex}
+.info:hover,.info:focus-visible{color:var(--ink);background:none}
+.info .ic{width:15px;height:15px}
 .sp{flex:1}
-.build{font:11px var(--mono);color:var(--muted);margin-right:4px}
 .bar{background:#191b1f;padding:8px 12px}
 .bar .t{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600;margin-right:4px}
 .bar select{background:#0d0e10;border:1px solid var(--line);border-radius:5px;padding:5px 6px;max-width:190px}
@@ -49,8 +56,13 @@ header .ico,.bar .ico{font-size:15px;line-height:1;padding:5px 9px}
 .bar label{font-size:12.5px;color:var(--muted);display:flex;gap:5px;align-items:center}
 .dot{width:9px;height:9px;border-radius:50%;background:#555;display:inline-block}
 .dot.on{background:var(--ok);box-shadow:0 0 6px var(--ok)}
-#status{padding:8px 16px;min-height:36px;color:var(--accent);font-size:14px;font-weight:500;background:#211b0b;border-bottom:1px solid var(--line)}
-#status.err{color:var(--warn);background:#2a1712}
+#status{padding:8px 16px;min-height:36px;color:#c9a050;font-size:14px;font-weight:500;background:#18160f;border-bottom:1px solid var(--line)}
+#status.err{color:#d98a72;background:#1d1411}
+#status.new{animation:note 2.6s ease-out}
+#status.err.new{animation-name:noteErr}
+@keyframes note{0%{color:#ffc433;text-shadow:0 0 10px rgba(255,176,0,.55);background:#2a2110}100%{color:#c9a050;text-shadow:0 0 0 rgba(255,176,0,0);background:#18160f}}
+@keyframes noteErr{0%{color:#ff9b80;text-shadow:0 0 10px rgba(255,122,89,.55);background:#331b14}100%{color:#d98a72;text-shadow:0 0 0 rgba(255,122,89,0);background:#1d1411}}
+@media (prefers-reduced-motion:reduce){#status.new{animation:none}}
 main{display:grid;grid-template-columns:180px minmax(0,1fr) 290px;gap:12px;padding:14px 14px;align-items:start}
 @media (max-width:1120px){main{grid-template-columns:minmax(0,1fr) 290px}#pages{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}#pages h2{width:100%}}
 @media (max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
@@ -145,7 +157,7 @@ dialog .btns{display:grid;gap:8px}
 </head>
 <body>
 <header>
-  <h1>LCXL3 Mode Editor</h1><span class="build" title="Version of this editor">__BUILD__</span>
+  <div class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#3a3f46"/><path d="M15.6 49.4 A19 19 0 0 1 39.5 17.6" fill="none" stroke="#ffb000" stroke-width="5" stroke-linecap="round"/><path d="M36.5 9.5 L51 13.8 L41.6 25.2 Z" fill="#ffb000" stroke="#ffb000" stroke-width="2" stroke-linejoin="round"/><circle cx="29" cy="36" r="12.5" fill="#d9dcdf"/><path d="M29 36 L36 29" stroke="#3a3f46" stroke-width="4" stroke-linecap="round"/></svg><span class="wm" aria-label="xl3mode"><b>xl3</b>mode</span><h1>LCXL3 Mode Editor</h1><button class="info" type="button" title="LCXL3 Mode Editor, __BUILD__" aria-label="Version: __BUILD__" data-icon="info"></button></div>
   <button id="bOpen" type="button">Open modes (.syx or .zip)</button>
   <button id="bProj" type="button" title="Shows what each control drives in the MPC project and its saved value. When the controller is connected, those values are also sent to it, so its screen and LEDs start where the project is. The project file itself is never changed.">Load MPC project (.xpj)</button>
   <button id="bLatest" class="ico" type="button" hidden aria-label="Load the latest MPC project" title="Load the latest MPC project: the newest project in your MPC projects folder, the folder the sync script copies the MPC’s projects into. The first time, it asks which folder that is. After that the editor watches the folder: a newer save loads by itself." data-icon="refresh"></button>
@@ -325,6 +337,7 @@ const ICONS={
   revert:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
   up:'<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
   down:'<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
+  info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
   eraser:'<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/>'
 };
 const icon=n=>'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[n]||"")+'</svg>';
@@ -338,7 +351,7 @@ const HOSTED=!!(window.claude&&window.claude.use);
 const $=id=>document.getElementById(id);
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-function say(msg,err){ const s=$("status"); s.textContent=msg; s.className=err?"err":""; }
+function say(msg,err){ const s=$("status"); s.textContent=msg; s.className=err?"err":""; void s.offsetWidth; s.classList.add("new"); }
 function stamp(){ const d=new Date(), z=n=>String(n).padStart(2,"0"); return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+" "+z(d.getHours())+"."+z(d.getMinutes())+"."+z(d.getSeconds()); }
 function choose(title,text,opts){
   return new Promise(res=>{ const d=$("dlg"), B=$("dlgB"); $("dlgH").textContent=title; $("dlgT").textContent=text; B.innerHTML="";

@@ -31,3 +31,11 @@ SOFTWARE.
 ## Fonts
 
 The editor loads IBM Plex Sans and IBM Plex Mono from Google Fonts at runtime (SIL Open Font License 1.1). They are not included in this repository.
+
+## Montserrat
+
+The word mark uses Montserrat (`brand/montserrat.woff`, built into `brand/word-mark.svg`; the editor loads it from Google Fonts), licensed under the SIL Open Font License 1.1: see `brand/OFL-Montserrat.txt`.
+
+## Lucide
+
+The icons in `src/editor.html` are from Lucide (https://lucide.dev), ISC License, Copyright (c) Lucide Contributors.
