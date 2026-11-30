@@ -1,6 +1,6 @@
 name: Release
 
-# Publishes a GitHub release with LCXL3.html attached and the matching
+# Publishes a GitHub release with xl3mode.html attached and the matching
 # CHANGELOG.md section as its notes. Two ways to start it:
 #  - Actions tab > Release > Run workflow, and enter a version such as 1.0.0
 #  - push a tag such as v1.0.0
@@ -26,8 +26,8 @@ jobs:
           node-version: 22
       - name: Run tests
         run: node --test
-      - name: Check that LCXL3.html builds
-        run: node tools/build.mjs --out /tmp/LCXL3.html
+      - name: Check that xl3mode.html builds
+        run: node tools/build.mjs --out /tmp/xl3mode.html
       - name: Work out the version
         env:
           INPUT_VERSION: ${{ github.event.inputs.version }}
@@ -44,8 +44,8 @@ jobs:
         run: |
           tag="v$VERSION"
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" LCXL3.html --clobber
+            gh release upload "$tag" xl3mode.html --clobber
             gh release edit "$tag" --notes-file notes.md
           else
-            gh release create "$tag" LCXL3.html --target "$GITHUB_SHA" --title "LCXL3 Mode Editor $tag" --notes-file notes.md
+            gh release create "$tag" xl3mode.html --target "$GITHUB_SHA" --title "xl3mode $tag" --notes-file notes.md
           fi

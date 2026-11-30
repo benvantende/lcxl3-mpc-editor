@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The editor file is now called **`xl3mode.html`** (was `LCXL3.html`), and the repository is `benvantende/xl3mode`. Releases attach `xl3mode.html`.
 - New name and brand: **xl3mode**. Logo mark and word mark top left, with "LCXL3 Mode Editor" next to them. The version moved into the tooltip of the info icon next to the title, to make room.
 - Status messages are calmer: they come in with a small glow and settle to a softer colour that stays readable.
 - Control labels are limited to 19 characters, the most the controller shows. The label under each control in the editor shows at most 19 characters too, as on the controller.

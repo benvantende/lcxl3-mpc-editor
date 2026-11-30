@@ -10,10 +10,10 @@ Open an issue with the **Bug report** template. The editor's version (the grey t
 
 The editor is plain HTML, CSS and JavaScript in one file, with no framework and no packages.
 
-- Edit **`src/editor.html`**, not `LCXL3.html`: the latter is built from it.
+- Edit **`src/editor.html`**, not `xl3mode.html`: the latter is built from it.
 - Build with `node tools/build.mjs` (Node.js 18 or newer).
 - Run the tests with `node --test`.
-- Commit both `src/editor.html` and the rebuilt `LCXL3.html`, so the downloadable file stays current.
+- Commit both `src/editor.html` and the rebuilt `xl3mode.html`, so the downloadable file stays current.
 
 The code between `/*CORE-START*/` and `/*CORE-END*/` reads and writes the mode format and MPC projects, and is what the tests cover. It must not use the browser's page (no `document`), so it can run under Node.
 

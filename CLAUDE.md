@@ -4,20 +4,20 @@ Context for working on this repository. The user-facing documentation is in `REA
 
 ## What this is
 
-A single-file, dependency-free browser editor (`LCXL3.html`) for Novation Launch Control XL 3 custom modes, used with an Akai MPC Live III. The owner runs it in Chrome on a Chromebook (default window about 1200 px wide) and on a Linux PC.
+A single-file, dependency-free browser editor (`xl3mode.html`) for Novation Launch Control XL 3 custom modes, used with an Akai MPC Live III. The owner runs it in Chrome on a Chromebook (default window about 1200 px wide) and on a Linux PC.
 
 ## Working on the code
 
-- Edit `src/editor.html`. Never edit `LCXL3.html` by hand: it is built.
+- Edit `src/editor.html`. Never edit `xl3mode.html` by hand: it is built.
 - Build: `node tools/build.mjs`. Every build stamps the version (`version YYYY-MM-DD HH:MM`) into the tooltip of the info icon next to the title; the owner uses it to check which copy they have.
-- Test: `node --test` (Node 18+, no packages). Commit `src/editor.html` and the rebuilt `LCXL3.html` together.
+- Test: `node --test` (Node 18+, no packages). Commit `src/editor.html` and the rebuilt `xl3mode.html` together.
 - The code between `/*CORE-START*/` and `/*CORE-END*/` must stay free of the page (`document`, `window`), so the tests and the build can run it under Node.
 - No frameworks, no npm packages, no external scripts. The only external resource is the Google Fonts stylesheet, with system fonts as fallback.
 - Check the layout at 1200 px wide with a scrollbar (about 1185 px of page): the controller area must not scroll sideways. Three columns need at least 1122 px; below 1120 px the mode list moves above.
 
 ## Testing without the controller
 
-There is no hardware here. To test the MIDI side, open `LCXL3.html` in headless Chrome and replace `navigator.requestMIDIAccess` before clicking Connect with a fake that:
+There is no hardware here. To test the MIDI side, open `xl3mode.html` in headless Chrome and replace `navigator.requestMIDIAccess` before clicking Connect with a fake that:
 
 - offers a main port and a DAW port (for example "LCXL3 1 MIDI" and "LCXL3 1 DAW");
 - answers a read (`… 40 <half> <slot> F7`) with that half, command byte `10`;
@@ -31,7 +31,7 @@ Real behaviour can still differ: say so, and ask the owner to try it on the hard
 The owner has a personal MPC example set (from a third-party "MidiMap Files" download, licence unknown) and MPC projects. They must never be committed. Keep them in `example/` (ignored by git) and embed them only in a personal build:
 
 ```sh
-node tools/build.mjs --example example/syx --project example/project.xpj --out my-LCXL3.html
+node tools/build.mjs --example example/syx --project example/project.xpj --out my-xl3mode.html
 ```
 
 ## Conventions the owner has asked for
@@ -52,4 +52,4 @@ node tools/build.mjs --example example/syx --project example/project.xpj --out m
 - A mode's Output Port (USB / DIN 1 / DIN 2 / All) is not in the mode data and cannot be set from the editor.
 - The MPC does not send changed values back out over MIDI. Loading an `.xpj` sends the values saved in it to the controller instead.
 - Parked: editing MPC MIDI Learn assignments in the `.xpj` (only worth it for bulk changes such as keeping CC changes in step, copying pad assignments, or repairs).
-- Releases: add a section to `CHANGELOG.md`, then run the Release workflow (Actions tab, Run workflow, version such as `1.1.0`) or push a tag such as `v1.1.0`. It tests, and publishes the release with `LCXL3.html` attached and that section as notes. Pushing tags from a Claude session on claude.ai was refused; ask the owner to run the workflow instead.
+- Releases: add a section to `CHANGELOG.md`, then run the Release workflow (Actions tab, Run workflow, version such as `1.1.0`) or push a tag such as `v1.1.0`. It tests, and publishes the release with `xl3mode.html` attached and that section as notes. Pushing tags from a Claude session on claude.ai was refused; ask the owner to run the workflow instead.

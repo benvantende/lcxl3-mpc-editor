@@ -29,10 +29,10 @@ You do not need to install anything.
 
 ## 2. Get the editor
 
-The whole editor is one file: `LCXL3.html`.
+The whole editor is one file: `xl3mode.html`.
 
 1. Go to the [latest release](https://github.com/benvantende/xl3mode/releases/latest) on GitHub.
-2. Under **Assets**, click **`LCXL3.html`**. The file lands in your Downloads folder.
+2. Under **Assets**, click **`xl3mode.html`**. The file lands in your Downloads folder.
 3. Open it in **Chrome or Edge**:
    - **Windows or macOS:** right-click the file, choose **Open with**, then Chrome or Edge.
    - **Chromebook:** open the **Files** app, go to **Downloads**, and double-click the file.
@@ -173,7 +173,7 @@ The editor only reads the project; it never changes it.
 
 #### Faster: copy projects from the MPC over the network
 
-If the MPC is on the same network as your computer, the script **`sync-mpc-projects.sh`** (in the repository, next to `LCXL3.html`) copies the MPC's projects for you over SSH. No Controller mode, no USB stick. It only reads from the MPC, copies only new or changed projects into an **`MPC projects`** folder next to the script, and never deletes anything.
+If the MPC is on the same network as your computer, the script **`sync-mpc-projects.sh`** (in the repository, next to `xl3mode.html`) copies the MPC's projects for you over SSH. No Controller mode, no USB stick. It only reads from the MPC, copies only new or changed projects into an **`MPC projects`** folder next to the script, and never deletes anything.
 
 What you need:
 
@@ -229,13 +229,13 @@ Sending values only changes what the controller shows and sends from; it doesn't
 
 ### Serving the editor from your computer
 
-Some browsers don't allow MIDI for a page opened straight from a file. Serving it from your own computer solves that. With Python installed, open a terminal in the folder that holds `LCXL3.html` and run:
+Some browsers don't allow MIDI for a page opened straight from a file. Serving it from your own computer solves that. With Python installed, open a terminal in the folder that holds `xl3mode.html` and run:
 
 ```sh
 python3 -m http.server 8000
 ```
 
-Then open `http://localhost:8000/LCXL3.html` in Chrome. Close the terminal to stop it.
+Then open `http://localhost:8000/xl3mode.html` in Chrome. Close the terminal to stop it.
 
 ## 11. Words used in this guide
 

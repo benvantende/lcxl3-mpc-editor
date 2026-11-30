@@ -14,5 +14,5 @@ jobs:
           node-version: 22
       - name: Run tests
         run: node --test
-      - name: Check that LCXL3.html builds
-        run: node tools/build.mjs --out /tmp/LCXL3.html
+      - name: Check that xl3mode.html builds
+        run: node tools/build.mjs --out /tmp/xl3mode.html

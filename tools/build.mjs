@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Builds LCXL3.html from src/editor.html. No dependencies beyond Node.js 18+.
+// Builds xl3mode.html from src/editor.html. No dependencies beyond Node.js 18+.
 //
-//   node tools/build.mjs                       -> LCXL3.html with 15 empty modes
+//   node tools/build.mjs                       -> xl3mode.html with 15 empty modes
 //   node tools/build.mjs --example <dir> [--project <file.xpj>] [--out <file>]
 //
 // --example embeds every .syx file in <dir> as the "MPC example set".
@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
-const out = path.resolve(opt("--out") || path.join(root, "LCXL3.html"));
+const out = path.resolve(opt("--out") || path.join(root, "xl3mode.html"));
 const exampleDir = opt("--example"), projectFile = opt("--project");
 
 let html = fs.readFileSync(path.join(root, "src", "editor.html"), "utf8");

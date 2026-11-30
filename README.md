@@ -4,7 +4,7 @@
 
 A browser-based editor for the custom modes of the **Novation Launch Control XL 3**, made for playing an **Akai MPC** with it (tested with an MPC Live III).
 
-It is a single HTML file: there is nothing to install. Open `LCXL3.html` in Chrome or Edge, plug in the controller and start editing.
+It is a single HTML file: there is nothing to install. Open `xl3mode.html` in Chrome or Edge, plug in the controller and start editing.
 
 > **Status:** tested with one Launch Control XL 3 and an MPC Live III. It works for me, but there are no guarantees: make a backup of your modes before sending anything (step 3 below).
 
@@ -12,7 +12,7 @@ It is a single HTML file: there is nothing to install. Open `LCXL3.html` in Chro
 
 ## Quick start
 
-1. Download `LCXL3.html` from the [latest release](https://github.com/benvantende/xl3mode/releases/latest) and open it in **Chrome** or **Edge** (or Chrome on a Chromebook).
+1. Download `xl3mode.html` from the [latest release](https://github.com/benvantende/xl3mode/releases/latest) and open it in **Chrome** or **Edge** (or Chrome on a Chromebook).
 2. Plug in the controller with a USB cable that carries data, click **Connect** and allow MIDI.
 3. Click **Read all 15 slots**, then **Save all modes** to keep a backup.
 4. Click a control, change it on the right, and click **Send this mode**.
@@ -40,11 +40,11 @@ Editing and saving files works without a controller.
 
 ## Opening the editor
 
-Opening `LCXL3.html` straight from your Downloads folder usually works. If the browser refuses MIDI for a page opened as a file, serve the folder instead:
+Opening `xl3mode.html` straight from your Downloads folder usually works. If the browser refuses MIDI for a page opened as a file, serve the folder instead:
 
 ```sh
 python3 -m http.server 8000
-# then open http://localhost:8000/LCXL3.html
+# then open http://localhost:8000/xl3mode.html
 ```
 
 Browsers only allow MIDI on `localhost` or `https://`. Serving from another machine on your network over plain `http://` needs that address added under `chrome://flags/#unsafely-treat-insecure-origin-as-secure`.
@@ -80,17 +80,17 @@ On ChromeOS and Linux both directions of a port carry the same name (for example
 
 ## Building
 
-`LCXL3.html` is built from `src/editor.html` with Node.js 18 or newer, with no packages to install:
+`xl3mode.html` is built from `src/editor.html` with Node.js 18 or newer, with no packages to install:
 
 ```sh
-node tools/build.mjs                      # LCXL3.html with 15 empty modes
+node tools/build.mjs                      # xl3mode.html with 15 empty modes
 node --test                               # run the tests
 ```
 
 To embed your own example set and MPC project (for your own copy, not for publishing):
 
 ```sh
-node tools/build.mjs --example path/to/syx-folder --project path/to/project.xpj --out my-LCXL3.html
+node tools/build.mjs --example path/to/syx-folder --project path/to/project.xpj --out my-xl3mode.html
 ```
 
 The `example/` folder is ignored by git, so you can keep a personal set there.

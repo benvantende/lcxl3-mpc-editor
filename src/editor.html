@@ -602,7 +602,7 @@ function idb(mode,fn){ return new Promise((ok,no)=>{ const r=indexedDB.open("lcx
   r.onsuccess=()=>{ try{ const t=r.result.transaction("kv",mode), q=fn(t.objectStore("kv")); t.oncomplete=()=>ok(q&&q.result); t.onerror=()=>no(t.error); }catch(e){ no(e); } }; }); }
 async function dirAllowed(d){ const o={mode:"read"}; return (await d.queryPermission(o))==="granted"||(await d.requestPermission(o))==="granted"; }
 async function pickDir(){ try{ const d=await showDirectoryPicker({id:"mpc-projects",mode:"read",startIn:projDir||"documents"}); if(projDir!==d){ latestTime=0; latestSeen=""; follow(false); } projDir=d; try{ await idb("readwrite",s=>s.put(d,"projDir")); }catch(e){} dirTitle(); return d; }
-  catch(e){ if(e.name!=="AbortError") say("This browser does not allow folder access here ("+e.message+"). Open LCXL3.html directly in Chrome, or use Load MPC project.",true); return null; } }
+  catch(e){ if(e.name!=="AbortError") say("This browser does not allow folder access here ("+e.message+"). Open xl3mode.html directly in Chrome, or use Load MPC project.",true); return null; } }
 function dirTitle(){ const t=projDir?"MPC projects folder: “"+projDir.name+"”. Click to choose another.":"Choose the MPC projects folder"; $("bDir").title=t; $("bDir").setAttribute("aria-label",t); }
 async function newestXpj(d,path=""){ let best=null;
   for await(const [n,h] of d.entries()){ if(n.startsWith(".")) continue;
