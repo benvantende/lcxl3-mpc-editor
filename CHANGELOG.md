@@ -3,7 +3,7 @@
 ## Unreleased
 
 - **Default layout** button next to Clear mode: gives every control a plain CC with no label (knobs CC 13–36, faders CC 5–12, buttons CC 37–52, channel 1), for example after clearing a mode.
-- **Sleep** button next to the gear: dims all the controller's lights (its global LED brightness); click again to wake them at full brightness.
+- **Sleep** button next to the gear: dims all the controller's lights (its global LED brightness). Touching any knob, fader or button wakes them at full brightness, as does clicking the button again.
 - **Clear mode** now really empties a mode: every control is set to Off (sends nothing, LEDs dark) and all labels go. Before, it reset the controls to the plain starting layout, which looked as if nothing happened on an already plain mode.
 - The fader mark (where to put a fader to match the MPC project) now lies under the fader cap: the cap slides over it, and only the two arrows show beside it when it is in place.
 - Status messages fade further: after a few seconds they settle to a quiet colour that stays readable.
