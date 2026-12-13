@@ -57,7 +57,15 @@ header h1{font-size:13px;font-weight:500;color:var(--muted);margin:0 0 0 2px;let
 .bar{background:#191b1f;padding:8px 12px}
 .bar .t{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600;margin-right:4px}
 .bar select{background:#0d0e10;border:1px solid var(--line);border-radius:5px;padding:5px 6px;max-width:190px}
-.bar .pl{margin-left:6px}
+/* The gear's panel: floats under the gear, nothing in the page moves */
+.pop{position:fixed;z-index:55;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:center;width:330px;padding:12px 14px 14px;background:#2d3036;border:1px solid var(--line);border-left:3px solid #fff;border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.5)}
+.pop[hidden]{display:none}
+.pop h3{grid-column:1/-1;margin:4px 0 0;font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600}
+.pop h3:first-child{margin-top:0}
+.pop label{font-size:12.5px;color:var(--muted)}
+.pop select{background:#0d0e10;border:1px solid var(--line);border-radius:5px;padding:5px 6px;width:100%}
+.pop .chk{grid-column:1/-1;display:flex;gap:6px;align-items:center;color:var(--ink)}
+.pop .hint{grid-column:1/-1;margin:-4px 0 0;font-size:12px;color:var(--muted)}
 .bar .sep{width:1px;align-self:stretch;background:var(--line);margin:2px 4px}
 #bFocus{margin-left:auto}
 /* Full screen: the mode list, the controls and the side panel; the top bars are hidden */
@@ -69,7 +77,6 @@ body.focus #pages,body.focus #insp{overflow-y:auto;max-height:100%;align-self:st
 #bUnfocus{display:none;position:fixed;top:12px;right:12px;z-index:60;opacity:.35;transition:opacity .2s}
 #bUnfocus:hover,#bUnfocus:focus-visible{opacity:1}
 body.focus #bUnfocus{display:inline-flex}
-#ports{display:contents}
 header .ico,.bar .ico{font-size:15px;line-height:1;padding:5px 9px}
 .bar label{font-size:12.5px;color:var(--muted);display:flex;gap:5px;align-items:center}
 .dot{width:9px;height:9px;border-radius:50%;background:#555;display:inline-block}
@@ -190,7 +197,7 @@ dialog .btns{display:grid;gap:8px}
   <span class="t">Controller</span><span class="dot" id="dDot"></span><span id="dState">Not connected</span>
   <button id="bConn" type="button" class="pulse">Connect</button>
   <button id="bPorts" class="ico" type="button" hidden aria-expanded="false" aria-controls="ports" title="MIDI ports and Follow mode" aria-label="MIDI ports and Follow mode" data-icon="settings"></button>
-  <span id="ports" hidden><label class="pl" for="sIn" title="Where the editor listens: the controller’s replies when reading slots, and the live fader and knob values. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode.">MIDI in</label><select id="sIn" title="Where the editor listens: the controller’s replies when reading slots, and the live fader and knob values. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode."></select><label class="pl" for="sOut" title="Where the editor sends from: reading and writing modes, and the values of a loaded MPC project. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode.">MIDI out</label><select id="sOut" title="Where the editor sends from: reading and writing modes, and the values of a loaded MPC project. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode."></select><label class="pl" for="sDaw" title="The controller’s second (DAW) port: switches modes and follows the mode you pick on the controller. Default: the controller’s DAW port (for example “LCXL3 1 DAW”). Not per mode.">Mode switch</label><select id="sDaw" title="The controller’s second (DAW) port: switches modes and follows the mode you pick on the controller. Default: the controller’s DAW port (for example “LCXL3 1 DAW”). Not per mode."></select><span class="sep"></span><label for="cFollow" title="With the box ticked, clicking a mode in the Mode Select list also switches the controller to that mode. Untick it to browse and edit modes in the editor without the controller changing, for example while you’re playing."><input id="cFollow" type="checkbox" checked> Follow mode</label></span>
+  <div id="ports" class="pop" role="dialog" aria-label="MIDI ports and Follow mode" hidden><h3>MIDI ports</h3><label class="pl" for="sIn" title="Where the editor listens: the controller’s replies when reading slots, and the live fader and knob values. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode.">MIDI in</label><select id="sIn" title="Where the editor listens: the controller’s replies when reading slots, and the live fader and knob values. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode."></select><label class="pl" for="sOut" title="Where the editor sends from: reading and writing modes, and the values of a loaded MPC project. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode.">MIDI out</label><select id="sOut" title="Where the editor sends from: reading and writing modes, and the values of a loaded MPC project. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode."></select><label class="pl" for="sDaw" title="The controller’s second (DAW) port: switches modes and follows the mode you pick on the controller. Default: the controller’s DAW port (for example “LCXL3 1 DAW”). Not per mode.">Mode switch</label><select id="sDaw" title="The controller’s second (DAW) port: switches modes and follows the mode you pick on the controller. Default: the controller’s DAW port (for example “LCXL3 1 DAW”). Not per mode."></select><h3>Mode</h3><label class="chk" for="cFollow" title="With the box ticked, clicking a mode in the Mode Select list also switches the controller to that mode. Untick it to browse and edit modes in the editor without the controller changing, for example while you’re playing."><input id="cFollow" type="checkbox" checked> Follow mode</label><p class="hint">Click a mode in the list to switch the controller to it too.</p></div>
   <span class="sep"></span>
   <button id="bReadAll" type="button" disabled title="Read all 15 slots from the controller into the editor">Read all</button>
   <button id="bReadOne" type="button" disabled title="Read the selected mode’s slot from the controller">Read slot</button>
@@ -751,8 +758,12 @@ async function readCopy(slot){
 }
 const UNDO=" “Undo send” puts back what was there before.";
 $("bConn").onclick=()=>{ $("bConn").classList.remove("pulse"); connect(); };
-function showPorts(on){ $("ports").hidden=!on; const b=$("bPorts"), t=on?"Hide MIDI ports and Follow mode":"MIDI ports and Follow mode"; b.setAttribute("aria-expanded",on); b.title=t; b.setAttribute("aria-label",t); }
+function placePorts(){ const r=$("bPorts").getBoundingClientRect(), p=$("ports"); p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-8,r.left))+"px"; p.style.top=(r.bottom+8)+"px"; }
+function showPorts(on){ $("ports").hidden=!on; if(on) placePorts(); const b=$("bPorts"), t=on?"Hide MIDI ports and Follow mode":"MIDI ports and Follow mode"; b.setAttribute("aria-expanded",on); b.title=t; b.setAttribute("aria-label",t); }
 $("bPorts").onclick=()=>showPorts($("ports").hidden);
+document.addEventListener("pointerdown",e=>{ if(!$("ports").hidden&&!e.target.closest("#ports,#bPorts")) showPorts(false); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&!$("ports").hidden){ showPorts(false); $("bPorts").focus(); } });
+addEventListener("resize",()=>{ if(!$("ports").hidden) placePorts(); });
 for(const id of ["sIn","sOut","sDaw"]) $(id).onchange=bindPorts;
 $("bReadAll").onclick=()=>guard(async()=>{
   if(pages.some(p=>p.dirty)){ const c=await choose("Replace the open modes?","Reading the controller replaces all modes in the editor. Some of them have unsaved edits.",[{label:"Read and replace",value:1,primary:true},{label:"Cancel",value:null}]); if(!c) return; }

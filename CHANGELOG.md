@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The Controller row and the controller buttons share one line. The buttons have short names (**Read all**, **Read slot**, **Send mode**, **Send all**, **Undo send**) with the full explanation in their hover text. The Follow mode checkbox moved behind the gear button, next to the MIDI ports (still ticked by default).
+- The Controller row and the controller buttons share one line. The buttons have short names (**Read all**, **Read slot**, **Send mode**, **Send all**, **Undo send**) with the full explanation in their hover text. The gear button opens a floating panel with the MIDI ports and the Follow mode checkbox (still ticked by default), so nothing in the page moves.
 - **Full screen:** a new button at the right of the Controller row gives the mode list, the controls and the side panel the whole screen (the title bar, Controller row and message bar are hidden). Only the controls scroll; the mode list and side panel stay in place. Esc goes back.
 - Browser dark modes (Chrome's automatic dark mode for websites, Dark Reader) no longer recolour the editor: it tells them it is dark already. They had changed the button edges and the logo.
 - **Web app:** xl3mode is online at https://benvantende.github.io/xl3mode/ and can be installed as an app (own window, works offline). A new version shows "A new version of xl3mode is ready" with an **Update now** button. Online, the editor connects to the controller by itself when Chrome already allows MIDI; as a local file, the Connect button still pulses until clicked. The single file `xl3mode.html` stays available in the releases.

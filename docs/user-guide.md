@@ -67,7 +67,7 @@ The version is in the tooltip of the small **info** icon next to the title (top 
 
 ![The controller row after connecting](images/02-connected.png)
 
-The editor picks the MIDI ports for you, and you normally never touch them. They are hidden behind the **gear** button next to Connect: click it to show the three menus (**MIDI in**, **MIDI out** and **Mode switch**), and again to hide them. Hover over a label to see what it is for. If the editor can't find the controller, the menus open by themselves; if they show only "Midi Through", the computer does not see the controller: see [Troubleshooting](#10-troubleshooting).
+The editor picks the MIDI ports for you, and you normally never touch them. They are hidden behind the **gear** button next to Connect: click it to open a small panel with the three menus (**MIDI in**, **MIDI out** and **Mode switch**) and the **Follow mode** checkbox. It floats over the page, so nothing moves; click outside it or press Esc to close it. Hover over a label to see what it is for. If the editor can't find the controller, the panel opens by itself; if they show only "Midi Through", the computer does not see the controller: see [Troubleshooting](#10-troubleshooting).
 
 ## 4. Load what is on the controller
 
