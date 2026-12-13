@@ -38,7 +38,7 @@ node tools/build.mjs --example example/syx --project example/project.xpj --out m
 ## Conventions the owner has asked for
 
 - Brand: logo mark + word mark **xl3mode** ("xl3" in the accent colour, Montserrat), then "LCXL3 Mode Editor" as tagline, top left. Logo mark: `brand/logo-mark.svg` (house style: dark tile, light shapes, one in the brand colour), with a copy inline in the header. Word mark: `brand/word-mark.svg`, made by `sh brand/make-brand.sh`.
-- Status messages come in with a small glow, then settle to a calmer colour.
+- Status messages come in with a small glow, stay calm gold for a few seconds, then fade to a quiet colour that stays readable (errors stay a soft red).
 
 - Say "mode", not "page" (the controller's Page buttons are the exception).
 - Control captions read `CC13·CH01`: no spaces, two-digit numbers.

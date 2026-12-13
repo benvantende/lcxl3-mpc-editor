@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Status messages fade further: after a few seconds they settle to a quiet colour that stays readable.
 - The Controller row and the controller buttons share one line. The buttons have short names (**Read all**, **Read slot**, **Send mode**, **Send all**, **Undo send**) with the full explanation in their hover text. The gear button opens a floating panel with the MIDI ports and the Follow mode checkbox (still ticked by default), so nothing in the page moves.
 - **Full screen:** a new button at the right of the Controller row gives the mode list, the controls and the side panel the whole screen (the title bar, Controller row and message bar are hidden). Only the controls scroll, without a visible scrollbar; the mode list and side panel stay in place. Esc goes back.
 - Browser dark modes (Chrome's automatic dark mode for websites, Dark Reader) no longer recolour the editor: it tells them it is dark already. They had changed the button edges and the logo.
