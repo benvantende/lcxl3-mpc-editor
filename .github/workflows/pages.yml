@@ -14,16 +14,17 @@ permissions:
   pages: write
   id-token: write
 
+# One publish at a time; a newer push waits instead of cancelling the one in progress
+# (cancelled runs show up as failures in GitHub's e-mails).
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
+# Build and publish as two jobs, as GitHub's own Pages workflows do: publishing in the
+# same job as the upload sometimes failed with 'No artifacts named "github-pages"'.
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     env:
       TZ: Europe/Amsterdam   # the version stamp in the owner's time
     steps:
@@ -36,8 +37,16 @@ jobs:
       - name: Build the web app
         run: node tools/build-site.mjs site
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
