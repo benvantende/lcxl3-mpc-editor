@@ -46,3 +46,7 @@ All messages start with `F0 00 20 29 02 15 05 00`.
 ## MPC projects
 
 An MPC `.xpj` file is gzip-compressed JSON. MIDI Learn assignments are in `data.midiLearnSettings.controls`; each has a `mapping` (channel, CC as `data1`) and a `control` with its `targetData` and last value (`controlValue`, 0–1). The editor only reads these.
+
+## LED brightness (Sleep)
+
+Novation's Launch Control XL 3 programmer's reference guide (version 1.0) lists the global LED brightness as feature control CC 111 (6Fh) on channel 7, sent to the DAW port: `B6 6F <0–127>`, 0 the minimum and 127 the maximum. It is non-volatile: the controller keeps it after a power cycle. Feature controls are enabled in standalone mode with `9F 0B 7F` (disable: `9F 0B 00`). The editor's Sleep button sends `9F 0B 7F` then `B6 6F 00`, and Wake sends `B6 6F 7F`. Confirmed on hardware: not yet.
