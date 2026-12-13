@@ -95,7 +95,7 @@ Keep that zip somewhere safe. It is your backup: whatever you do later, you can 
   - **Move to channel:** puts every control in this mode on one MIDI channel.
   - **Revert mode** (circular arrow): undoes all changes to this mode since it was opened or read.
   - **Move mode up / down** (arrows): swaps it with the mode above or below.
-  - **Clear mode** (eraser): resets every control to a plain CC with no label. Revert undoes it.
+  - **Clear mode** (eraser): sets every control to **Off** (it sends nothing and its LEDs stay dark) and removes all labels. This changes the editor only: click **Send mode** to clear the mode on the controller too. Revert undoes it.
 - **The Controller row (under the title):** the connection, then the controller buttons: **Read all**, **Read slot**, **Send mode**, **Send all** and **Undo send**. Hover over a button for what it does exactly.
 - **Full screen** (the square-corners button at the right of the Controller row): hides the title bar, the Controller row and the message bar, so the mode list, the controls and the side panel get the whole screen. Only the controls scroll; the mode list and the side panel stay in place. Handy on the Chromebook next to the MPC. Press **Esc**, or the button in the top right corner, to go back.
 

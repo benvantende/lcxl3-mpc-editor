@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Clear mode** now really empties a mode: every control is set to Off (sends nothing, LEDs dark) and all labels go. Before, it reset the controls to the plain starting layout, which looked as if nothing happened on an already plain mode.
 - The fader mark (where to put a fader to match the MPC project) now lies under the fader cap: the cap slides over it, and only the two arrows show beside it when it is in place.
 - Status messages fade further: after a few seconds they settle to a quiet colour that stays readable.
 - The Controller row and the controller buttons share one line. The buttons have short names (**Read all**, **Read slot**, **Send mode**, **Send all**, **Undo send**) with the full explanation in their hover text. The gear button opens a floating panel with the MIDI ports and the Follow mode checkbox (still ticked by default), so nothing in the page moves.

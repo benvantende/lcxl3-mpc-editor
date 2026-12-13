@@ -401,6 +401,11 @@ const mk=f=>{ const pg=parseSyx(f.data); pg.orig=f.data.slice(); pg.dirty=false;
 function sortSet(list){ const num=f=>{const m=/^(\d+)/.exec(f.name);return m?+m[1]:999;}; return list.slice().sort((a,b)=>num(a)-num(b)||a.name.localeCompare(b.name)); }
 function fname(p){ const nm=p.name.replace(/[\\\/:*?"<>|]/g,"_").trim()||"mode"; return (pages.indexOf(p)+1)+"-"+nm+".syx"; }
 function blankPayload(id){ const k=kind(id); return Uint8Array.from(k==="enc"?[2,3,0,0,8,0,13+id-0x10,127,0]:k==="fad"?[2,0,0,0,8,0,5+id-0x28,127,0]:[2,0,3,0x20,0x10,0,37+id-0x30,127,0]); }
+function offMode(n){ // every control Off: sends nothing, LEDs dark, no labels
+  const frame=(page,a,b)=>{ const toks=[]; for(let id=a;id<=b;id++) toks.push({t:"ctl",id,p:new Uint8Array(0)}); return {page,toks}; };
+  const pg={name:"Mode "+n,frames:[frame(0,0x10,0x27),frame(3,0x28,0x3f)]};
+  pg.orig=emitSyx(pg); pg.dirty=false; pg.src="Mode "+n; return pg;
+}
 function blankMode(n){
   const frame=(page,a,b)=>{ const toks=[]; for(let id=a;id<=b;id++) toks.push({t:"ctl",id,p:blankPayload(id)}); return {page,toks}; };
   const pg={name:"Mode "+n,frames:[frame(0,0x10,0x27),frame(3,0x28,0x3f)]};
@@ -493,7 +498,7 @@ function pick(id,add){
 }
 function renderDevice(){
   const p=pg(), pt=$("ptools");
-  pt.innerHTML='<label for="iName">Mode name</label><input id="iName" type="text" maxlength="16" spellcheck="false"><span class="sp"></span><label for="iAllCh">Move to channel</label><select id="iAllCh"><option value="">–</option></select><button id="bRevert" class="ico" type="button" title="Revert mode" aria-label="Revert mode">'+icon("revert")+'</button><button id="bUp" class="ico" type="button" title="Move mode up" aria-label="Move mode up">'+icon("up")+'</button><button id="bDown" class="ico" type="button" title="Move mode down" aria-label="Move mode down">'+icon("down")+'</button><button id="bClr" class="ico" type="button" title="Clear mode" aria-label="Clear mode">'+icon("eraser")+'</button>';
+  pt.innerHTML='<label for="iName">Mode name</label><input id="iName" type="text" maxlength="16" spellcheck="false"><span class="sp"></span><label for="iAllCh">Move to channel</label><select id="iAllCh"><option value="">–</option></select><button id="bRevert" class="ico" type="button" title="Revert mode" aria-label="Revert mode">'+icon("revert")+'</button><button id="bUp" class="ico" type="button" title="Move mode up" aria-label="Move mode up">'+icon("up")+'</button><button id="bDown" class="ico" type="button" title="Move mode down" aria-label="Move mode down">'+icon("down")+'</button><button id="bClr" class="ico" type="button" title="Clear mode: set every control to Off, with no label" aria-label="Clear mode">'+icon("eraser")+'</button>';
   $("iName").value=p.name; $("iName").oninput=e=>{ p.name=dec1(enc1(e.target.value)); touch(); };
   for(let c=1;c<=16;c++) $("iAllCh").add(new Option(c,c));
   $("iAllCh").onchange=e=>{ if(!e.target.value) return; const c=+e.target.value-1; for(const f of p.frames) for(const t of f.toks) if(t.t==="ctl"&&t.p.length&&t.p[0]!==12){ t.p[3]=(t.p[3]&0xf0)|c; t.p[4]&=~64; } touch(); renderDevice(); renderInsp(); say("Every control in this mode now sends on channel "+(c+1)+"."); };
@@ -501,7 +506,7 @@ function renderDevice(){
   const mv=d=>{ const j=cur+d; if(j<0||j>=pages.length) return; [pages[cur],pages[j]]=[pages[j],pages[cur]]; cur=j; render(); say("Mode moved to slot "+(j+1)+". Saved file names and controller slots follow this number."); };
   $("bUp").onclick=()=>mv(-1); $("bDown").onclick=()=>mv(1);
   $("bClr").onclick=()=>{ if(onDefault){ say("Mode 16 is the controller’s built-in default mode, so it can’t be cleared.",true); return; }
-    const b=blankMode(cur+1); b.orig=p.orig; b.src=p.src; b.dirty=true; pages[cur]=b; sel=0x10; multi=[]; render(); say("Mode "+(cur+1)+" cleared: every control is back to a plain CC with no label. Use Revert mode to undo, or send it to the controller to apply."); };
+    const b=offMode(cur+1); b.orig=p.orig; b.src=p.src; b.dirty=true; pages[cur]=b; sel=0x10; multi=[]; render(); say("Mode "+(cur+1)+" cleared: every control is set to Off (sends nothing, LEDs dark) and has no label. Click Send mode to clear it on the controller too, or Revert mode to undo."); };
   if(onDefault){ for(const el of pt.querySelectorAll("input,select,button")) if(el.id!=="bClr") el.disabled=true; }
   renderSurface();
 }
