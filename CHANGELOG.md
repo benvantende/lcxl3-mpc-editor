@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Browser dark modes (Chrome's automatic dark mode for websites, Dark Reader) no longer recolour the editor: it tells them it is dark already. They had changed the button edges and the logo.
 - **Web app:** xl3mode is online at https://benvantende.github.io/xl3mode/ and can be installed as an app (own window, works offline). A new version shows "A new version of xl3mode is ready" with an **Update now** button. Online, the editor connects to the controller by itself when Chrome already allows MIDI; as a local file, the Connect button still pulses until clicked. The single file `xl3mode.html` stays available in the releases.
 - The editor file is now called **`xl3mode.html`** (was `LCXL3.html`), and the repository is `benvantende/xl3mode`. Releases attach `xl3mode.html`.
 - New name and brand: **xl3mode**. Logo mark and word mark top left, with "LCXL3 Mode Editor" next to them. The version moved into the tooltip of the info icon next to the title, to make room.
