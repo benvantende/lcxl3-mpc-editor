@@ -58,7 +58,18 @@ header h1{font-size:13px;font-weight:500;color:var(--muted);margin:0 0 0 2px;let
 .bar .t{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600;margin-right:4px}
 .bar select{background:#0d0e10;border:1px solid var(--line);border-radius:5px;padding:5px 6px;max-width:190px}
 .bar .pl{margin-left:6px}
-.bar .brk{flex-basis:100%;height:0}
+.bar .sep{width:1px;align-self:stretch;background:var(--line);margin:2px 4px}
+#bFocus{margin-left:auto}
+/* Full screen: only the controller surface, scaled to fit */
+body.focus header,body.focus #devbar,body.focus #status,body.focus #pages,body.focus #insp,body.focus #ptools{display:none!important}
+body.focus{overflow:hidden;background:#0b0c0d}
+body.focus main{display:block;padding:0;height:100vh}
+body.focus main>section{height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden}
+body.focus .devwrap{overflow:visible}
+body.focus #device{width:960px;transform-origin:center center;border:0;box-shadow:none}
+#bUnfocus{display:none;position:fixed;top:12px;right:12px;z-index:60;opacity:.35;transition:opacity .2s}
+#bUnfocus:hover,#bUnfocus:focus-visible{opacity:1}
+body.focus #bUnfocus{display:inline-flex}
 #ports{display:contents}
 header .ico,.bar .ico{font-size:15px;line-height:1;padding:5px 9px}
 .bar label{font-size:12.5px;color:var(--muted);display:flex;gap:5px;align-items:center}
@@ -182,15 +193,17 @@ dialog .btns{display:grid;gap:8px}
   <button id="bPorts" class="ico" type="button" hidden aria-expanded="false" aria-controls="ports" title="Show MIDI ports" aria-label="Show MIDI ports" data-icon="settings"></button>
   <span id="ports" hidden><label class="pl" for="sIn" title="Where the editor listens: the controller’s replies when reading slots, and the live fader and knob values. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode.">MIDI in</label><select id="sIn" title="Where the editor listens: the controller’s replies when reading slots, and the live fader and knob values. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode."></select><label class="pl" for="sOut" title="Where the editor sends from: reading and writing modes, and the values of a loaded MPC project. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode.">MIDI out</label><select id="sOut" title="Where the editor sends from: reading and writing modes, and the values of a loaded MPC project. Default: the controller’s main MIDI port (for example “LCXL3 1 MIDI”). Not per mode."></select><label class="pl" for="sDaw" title="The controller’s second (DAW) port: switches modes and follows the mode you pick on the controller. Default: the controller’s DAW port (for example “LCXL3 1 DAW”). Not per mode.">Mode switch</label><select id="sDaw" title="The controller’s second (DAW) port: switches modes and follows the mode you pick on the controller. Default: the controller’s DAW port (for example “LCXL3 1 DAW”). Not per mode."></select></span>
   <label for="cFollow" title="With the box ticked, clicking a mode in the Mode Select list also switches the controller to that mode. Untick it to browse and edit modes in the editor without the controller changing, for example while you’re playing."><input id="cFollow" type="checkbox" checked> Follow mode</label>
-  <span class="brk"></span>
-  <button id="bReadAll" type="button" disabled>Read all 15 slots</button>
-  <button id="bReadOne" type="button" disabled>Read one slot</button>
-  <button id="bSendOne" type="button" disabled>Send this mode</button>
-  <button id="bSendAll" type="button" disabled>Send all modes</button>
-  <button id="bUndo" type="button" disabled>Undo last send</button>
+  <span class="sep"></span>
+  <button id="bReadAll" type="button" disabled title="Read all 15 slots from the controller into the editor">Read all</button>
+  <button id="bReadOne" type="button" disabled title="Read the selected mode’s slot from the controller">Read slot</button>
+  <button id="bSendOne" type="button" disabled title="Send this mode to its slot on the controller">Send mode</button>
+  <button id="bSendAll" type="button" disabled title="Send all 15 modes to the controller (slots that already hold the same mode are skipped)">Send all</button>
+  <button id="bUndo" type="button" disabled title="Undo last send: put back what was in the slots before the last send">Undo send</button>
+  <button id="bFocus" class="ico" type="button" title="Full screen: only the controls (Esc leaves)" aria-label="Full screen: only the controls" data-icon="maximize"></button>
 </div>
 <div id="status" role="status" aria-live="polite"></div>
 <div id="updateBar" class="update-bar" hidden role="status"><span>A new version of xl3mode is ready.</span><button id="bUpdate" type="button" class="primary">Update now</button></div>
+<button id="bUnfocus" class="ico" type="button" title="Leave full screen (Esc)" aria-label="Leave full screen" data-icon="minimize"></button>
 <main>
   <nav id="pages" aria-label="Mode select"></nav>
   <section aria-label="Controller surface"><div class="pagetools" id="ptools"></div><div class="devwrap"><div id="device"></div></div></section>
@@ -346,6 +359,8 @@ const ICONS={
   revert:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
   up:'<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
   down:'<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
+  maximize:'<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
+  minimize:'<path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/>',
   info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
   eraser:'<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/>'
 };
@@ -672,7 +687,7 @@ const BKEY="lcxl3-replaced";
 function storeBackup(){ try{ if(!lastBackup) localStorage.removeItem(BKEY); else localStorage.setItem(BKEY,JSON.stringify({v:1,when:lastBackup.when,items:lastBackup.items.map(it=>({slot:it.slot,d:toB64(emitSyx(it.pg))}))})); }catch(e){} }
 function loadBackup(){ try{ const j=JSON.parse(localStorage.getItem(BKEY)||"null"); if(!j||j.v!==1||!j.items||!j.items.length) return; lastBackup={when:j.when,items:j.items.map(x=>({slot:x.slot,pg:parseSyx(b64(x.d))}))}; }catch(e){ lastBackup=null; } }
 const starts=(d,a)=>a.every((x,i)=>d[i]===x);
-function devButtons(){ const on=!!(dev.inp&&dev.out)&&!busy; for(const id of ["bReadAll","bReadOne","bSendOne","bSendAll"]) $(id).disabled=!on; $("bSendOne").textContent=onDefault?"Send this mode":"Send this mode to slot "+(cur+1); if(onDefault) $("bSendOne").disabled=true; $("bSaveOne").disabled=onDefault; $("bUndo").disabled=!on||!lastBackup; }
+function devButtons(){ const on=!!(dev.inp&&dev.out)&&!busy; for(const id of ["bReadAll","bReadOne","bSendOne","bSendAll"]) $(id).disabled=!on; $("bSendOne").title=onDefault?"Mode 16 [Default] is read-only and cannot be sent":"Send this mode to slot "+(cur+1)+" on the controller"; if(onDefault) $("bSendOne").disabled=true; $("bSaveOne").disabled=onDefault; $("bUndo").disabled=!on||!lastBackup; }
 function expect(match,ms){ return new Promise((res,rej)=>{ const w={match,res}; dev.waiters.push(w); setTimeout(()=>{ const i=dev.waiters.indexOf(w); if(i>=0){ dev.waiters.splice(i,1); rej(new Error("the controller did not answer")); } },ms); }); }
 function bindPorts(){
   if(dev.inp) dev.inp.onmidimessage=null;
@@ -736,7 +751,7 @@ async function readCopy(slot){
   for(let i=0;i<2;i++){ try{ return await readSlot(slot); }catch(e){ await sleep(400); await selectSlot(slot); } }
   return null;
 }
-const UNDO=" “Undo last send” puts back what was there before.";
+const UNDO=" “Undo send” puts back what was there before.";
 $("bConn").onclick=()=>{ $("bConn").classList.remove("pulse"); connect(); };
 function showPorts(on){ $("ports").hidden=!on; const b=$("bPorts"), t=on?"Hide MIDI ports":"Show MIDI ports"; b.setAttribute("aria-expanded",on); b.title=t; b.setAttribute("aria-label",t); }
 $("bPorts").onclick=()=>showPorts($("ports").hidden);
@@ -821,6 +836,17 @@ function showTip(el,now){
 document.addEventListener("pointerover",e=>{ const el=e.target.closest&&e.target.closest("[title],[data-tip]"); if(el){ if(el!==tipFor) showTip(el); } else if(tipFor) hideTip(); });
 document.addEventListener("focusin",e=>{ const el=e.target.closest&&e.target.closest("[title],[data-tip]"); if(el&&el.matches(":focus-visible")) showTip(el,true); else hideTip(); });
 for(const ev of ["pointerdown","keydown","scroll","focusout"]) document.addEventListener(ev,hideTip,true);
+
+/* Full screen: only the controller surface, scaled to fill the screen. Esc (leaving the browser's full screen) or the corner button goes back. */
+function fitFocus(){ const d=$("device"); d.style.transform=""; if(!document.body.classList.contains("focus")) return;
+  const w=d.offsetWidth, h=d.offsetHeight, k=Math.min((innerWidth-32)/w,(innerHeight-32)/h); d.style.transform="scale("+k+")"; }
+function setFocus(on){ document.body.classList.toggle("focus",on); hideTip(); fitFocus();
+  if(on&&document.fullscreenEnabled&&!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{});
+  if(!on&&document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }
+$("bFocus").onclick=()=>setFocus(true); $("bUnfocus").onclick=()=>setFocus(false);
+document.addEventListener("fullscreenchange",()=>{ if(!document.fullscreenElement&&document.body.classList.contains("focus")) setFocus(false); else fitFocus(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&document.body.classList.contains("focus")) setFocus(false); });
+addEventListener("resize",fitFocus);
 
 /* Web app: the service worker (sw.js, made by tools/build-site.mjs) makes xl3mode installable and lets it start offline.
    A new version waits until "Update now" is clicked, never in the middle of sending. */

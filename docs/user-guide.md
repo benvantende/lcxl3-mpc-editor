@@ -73,7 +73,7 @@ The editor picks the MIDI ports for you, and you normally never touch them. They
 
 The controller holds 15 modes of its own. Before changing anything, load them into the editor and keep a copy.
 
-1. Click **Read all 15 slots**. The orange bar counts through the slots; this takes a few seconds.
+1. Click **Read all**, in the Controller row. The orange bar counts through the slots; this takes a few seconds.
 2. Click **Save all modes (.zip)** (top right). Your browser saves a file such as `LCXL3 modes 2026-11-18 15.02.11.zip`.
 
 **You should see** "All 15 modes loaded from the controller." and the mode names from your controller in the list on the left.
@@ -96,6 +96,8 @@ Keep that zip somewhere safe. It is your backup: whatever you do later, you can 
   - **Revert mode** (circular arrow): undoes all changes to this mode since it was opened or read.
   - **Move mode up / down** (arrows): swaps it with the mode above or below.
   - **Clear mode** (eraser): resets every control to a plain CC with no label. Revert undoes it.
+- **The Controller row (under the title):** the connection, then the controller buttons: **Read all**, **Read slot**, **Send mode**, **Send all** and **Undo send**. Hover over a button for what it does exactly.
+- **Full screen** (the square-corners button at the right of the Controller row): shows only the controls, as large as the screen allows, with their values. Handy on the Chromebook next to the MPC. Press **Esc**, or the button in the top right corner, to go back.
 
 ## 6. Change a control and send it
 
@@ -113,7 +115,7 @@ Changes in the editor stay in the editor until you send them. You can try things
    **Several controls at once:** hold **Shift** and click more controls of the same kind (encoders, faders or buttons). The side panel then changes all of them together. Fields where they differ show **mixed**; leave those alone to keep each control's own value. Click a control without Shift to go back to one.
 
    ![Four encoders selected with Shift-click](images/09-multi-select.png)
-3. Click **Send this mode to slot N**, and confirm in the dialog.
+3. Click **Send mode** (its hover text names the slot), and confirm in the dialog.
 
 ![Changing a knob's label](images/04-edit-control.png)
 
@@ -123,9 +125,9 @@ Changes in the editor stay in the editor until you send them. You can try things
 
 ![The message after a successful send](images/06-sent.png)
 
-**Made a mistake?** Click **Undo last send**: the slot gets back exactly what it had before. This still works after closing the editor, until your next send. To keep versions of your modes, use **Save this mode** or **Save all modes** (part 7).
+**Made a mistake?** Click **Undo send**: the slot gets back exactly what it had before. This still works after closing the editor, until your next send. To keep versions of your modes, use **Save this mode** or **Save all modes** (part 7).
 
-To send all 15 modes at once, use **Send all modes**. The editor first checks each slot: slots that already hold the same mode are left alone, so only real changes are written. The controller steps through its modes while this happens, then returns to the mode you were on. The message tells you how many modes were sent and how many were already the same.
+To send all 15 modes at once, use **Send all**. The editor first checks each slot: slots that already hold the same mode are left alone, so only real changes are written. The controller steps through its modes while this happens, then returns to the mode you were on. The message tells you how many modes were sent and how many were already the same.
 
 ## 7. Save and open sets of modes
 
@@ -234,7 +236,7 @@ Sending values only changes what the controller shows and sends from; it doesn't
 | "This browser cannot talk to MIDI devices" | Use Chrome or Edge. |
 | "MIDI access was refused" | You clicked Block, or the browser doesn't allow MIDI for a file. Click the icon at the left of the address bar and allow MIDI, then reload. If that doesn't help, see [serving from your computer](#serving-the-editor-from-your-computer). |
 | "The controller did not answer" | Close Novation Components and anything else using the controller, unplug and replug it, click **Rescan**, and try again. |
-| "Read-back differs" after sending | The controller took the mode but it doesn't fully match. Read that slot again (**Read one slot**) and compare. |
+| "Read-back differs" after sending | The controller took the mode but it doesn't fully match. Read that slot again (**Read slot**) and compare. |
 | The MPC doesn't react over the MIDI cable | Check the cable goes from **MIDI Out** (not Out 2/Thru) to an MPC **MIDI In**, and set the mode's **Output Port** to **All** on the controller ([8.1](#81-connect-the-controller-to-the-mpc)). |
 | My changes are gone after opening the editor on another computer | The editor remembers your modes per browser and computer. Save a zip on one and open it on the other. |
 | Both port menus show the same name, such as "LCXL3 1 LCXL3 1 MIDI In" | Normal on ChromeOS and Linux: both directions of a port share one name. |

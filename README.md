@@ -14,8 +14,8 @@ Use it **online at [benvantende.github.io/xl3mode](https://benvantende.github.io
 
 1. Open **[benvantende.github.io/xl3mode](https://benvantende.github.io/xl3mode/)** in **Chrome** or **Edge** (or Chrome on a Chromebook). Or download `xl3mode.html` from the [latest release](https://github.com/benvantende/xl3mode/releases/latest) and open that.
 2. Plug in the controller with a USB cable that carries data, click **Connect** and allow MIDI.
-3. Click **Read all 15 slots**, then **Save all modes** to keep a backup.
-4. Click a control, change it on the right, and click **Send this mode**.
+3. Click **Read all** (reads all 15 slots), then **Save all modes** to keep a backup.
+4. Click a control, change it on the right, and click **Send mode**.
 
 **New to this? Read the [step-by-step user guide](docs/user-guide.md).** It covers everything from downloading the file to using the controller with an MPC, with screenshots and a troubleshooting section.
 
@@ -23,10 +23,11 @@ Use it **online at [benvantende.github.io/xl3mode](https://benvantende.github.io
 
 - **Edit all 15 custom modes** on a drawing of the controller: label, message type (CC, note, program change or off), CC number, MIDI channel, value range, button behaviour (momentary or toggle), relative and bipolar encoders, and LED colours. Shift-click to change several controls at once.
 - **Read and write the controller directly** over USB: read one slot or all 15, send one mode or all of them. Slots that already hold the same mode are skipped, and every send is read back and checked.
-- **Undo a send.** Before each send, the editor copies what was in the slots it overwrites. "Undo last send" puts it back, also after a reload.
+- **Undo a send.** Before each send, the editor copies what was in the slots it overwrites. **Undo send** puts it back, also after a reload.
 - **Follow the controller's mode.** Selecting a mode in the editor switches the controller to it, and switching on the controller selects it in the editor.
 - **Show what the MPC does with each control.** Load an MPC project (`.xpj`) and the editor shows, per control, which MIDI Learn assignment it drives, with the value saved in the project (volume in dB, pan as left/right).
 - **Start a session in sync.** Loading a project also sends the saved values of every encoder and button assignment to the controller (as soon as it is connected). Faders get a mark showing where to put them.
+- **Full screen:** one click shows only the controls and their live values, as large as the screen allows.
 - **Save and open sets** as `.syx` files or as a timestamped `.zip` of all 15 modes. The session is kept in the browser between visits.
 - **Mode 16 [Default]** is shown read-only, with the CCs listed in Novation's user guide (CC 13–52 on channel 16).
 
