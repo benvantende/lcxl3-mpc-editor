@@ -4,7 +4,7 @@
 
 A browser-based editor for the custom modes of the **Novation Launch Control XL 3**, made for playing an **Akai MPC** with it (tested with an MPC Live III).
 
-It is a single HTML file: there is nothing to install. Open `xl3mode.html` in Chrome or Edge, plug in the controller and start editing.
+Use it **online at [benvantende.github.io/xl3mode](https://benvantende.github.io/xl3mode/)** in Chrome or Edge, and install it as an app if you like: it then has its own window, works offline and updates itself. Or download the single file `xl3mode.html` and open it: there is nothing to install either way. Everything runs in your browser; your modes and projects are never uploaded.
 
 > **Status:** tested with one Launch Control XL 3 and an MPC Live III. It works for me, but there are no guarantees: make a backup of your modes before sending anything (step 3 below).
 
@@ -12,7 +12,7 @@ It is a single HTML file: there is nothing to install. Open `xl3mode.html` in Ch
 
 ## Quick start
 
-1. Download `xl3mode.html` from the [latest release](https://github.com/benvantende/xl3mode/releases/latest) and open it in **Chrome** or **Edge** (or Chrome on a Chromebook).
+1. Open **[benvantende.github.io/xl3mode](https://benvantende.github.io/xl3mode/)** in **Chrome** or **Edge** (or Chrome on a Chromebook). Or download `xl3mode.html` from the [latest release](https://github.com/benvantende/xl3mode/releases/latest) and open that.
 2. Plug in the controller with a USB cable that carries data, click **Connect** and allow MIDI.
 3. Click **Read all 15 slots**, then **Save all modes** to keep a backup.
 4. Click a control, change it on the right, and click **Send this mode**.

@@ -9,10 +9,11 @@ A single-file, dependency-free browser editor (`xl3mode.html`) for Novation Laun
 ## Working on the code
 
 - Edit `src/editor.html`. Never edit `xl3mode.html` by hand: it is built.
+- Web app: `node tools/build-site.mjs` builds `site/` (index.html, manifest, icons, `sw.js` named after the build stamp). The "Web app" workflow publishes it on GitHub Pages (https://benvantende.github.io/xl3mode/) after every push to main that touches the editor. The page detects the web app with `WEBAPP` (http/https, not the hosted artifact): service worker, update card, auto-connect when MIDI is already allowed.
 - Build: `node tools/build.mjs`. Every build stamps the version (`version YYYY-MM-DD HH:MM`) into the tooltip of the info icon next to the title; the owner uses it to check which copy they have.
 - Test: `node --test` (Node 18+, no packages). Commit `src/editor.html` and the rebuilt `xl3mode.html` together.
 - The code between `/*CORE-START*/` and `/*CORE-END*/` must stay free of the page (`document`, `window`), so the tests and the build can run it under Node.
-- No frameworks, no npm packages, no external scripts. The only external resource is the Google Fonts stylesheet, with system fonts as fallback.
+- No frameworks, no npm packages, no external scripts. The only external resource is the Google Fonts stylesheet, with system fonts as fallback (also offline). The web app adds `manifest.webmanifest`, `icons/` and `sw.js` next to the page; a local file works without them.
 - Check the layout at 1200 px wide with a scrollbar (about 1185 px of page): the controller area must not scroll sideways. Three columns need at least 1122 px; below 1120 px the mode list moves above.
 
 ## Testing without the controller

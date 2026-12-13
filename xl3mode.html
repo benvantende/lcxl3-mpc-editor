@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>xl3mode · LCXL3 Mode Editor</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%233a3f46%22/%3E%3Cpath%20d%3D%22M15.6%2049.4%20A19%2019%200%200%201%2039.5%2017.6%22%20fill%3D%22none%22%20stroke%3D%22%23ffb000%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M36.5%209.5%20L51%2013.8%20L41.6%2025.2%20Z%22%20fill%3D%22%23ffb000%22%20stroke%3D%22%23ffb000%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22/%3E%3Ccircle%20cx%3D%2229%22%20cy%3D%2236%22%20r%3D%2212.5%22%20fill%3D%22%23d9dcdf%22/%3E%3Cpath%20d%3D%22M29%2036%20L36%2029%22%20stroke%3D%22%233a3f46%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#15171a">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Montserrat:wght@700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 :root{
@@ -33,6 +36,8 @@ header .ico{align-self:stretch;min-width:36px}
 #bConn.pulse{animation:pulse 2.4s ease-in-out infinite}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,176,0,0);border-color:var(--line)}50%{box-shadow:0 0 0 4px rgba(255,176,0,.22);border-color:var(--accent)}}
 @media (prefers-reduced-motion:reduce){#bConn.pulse{animation:none;border-color:var(--accent)}}
+.update-bar{position:fixed;right:16px;bottom:16px;z-index:50;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 14px;background:#2d3036;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.45);font-size:13px}
+.update-bar[hidden]{display:none}
 #bLatest.follow{border-color:var(--ok);color:var(--ok)}
 #bLatest.fresh .ic{animation:spin .7s ease-out}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -157,7 +162,7 @@ dialog .btns{display:grid;gap:8px}
 </head>
 <body>
 <header>
-  <div class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#3a3f46"/><path d="M15.6 49.4 A19 19 0 0 1 39.5 17.6" fill="none" stroke="#ffb000" stroke-width="5" stroke-linecap="round"/><path d="M36.5 9.5 L51 13.8 L41.6 25.2 Z" fill="#ffb000" stroke="#ffb000" stroke-width="2" stroke-linejoin="round"/><circle cx="29" cy="36" r="12.5" fill="#d9dcdf"/><path d="M29 36 L36 29" stroke="#3a3f46" stroke-width="4" stroke-linecap="round"/></svg><span class="wm" aria-label="xl3mode"><b>xl3</b>mode</span><h1>LCXL3 Mode Editor</h1><button class="info" type="button" title="LCXL3 Mode Editor, version 2026-11-30 14:03" aria-label="Version: version 2026-11-30 14:03" data-icon="info"></button></div>
+  <div class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#3a3f46"/><path d="M15.6 49.4 A19 19 0 0 1 39.5 17.6" fill="none" stroke="#ffb000" stroke-width="5" stroke-linecap="round"/><path d="M36.5 9.5 L51 13.8 L41.6 25.2 Z" fill="#ffb000" stroke="#ffb000" stroke-width="2" stroke-linejoin="round"/><circle cx="29" cy="36" r="12.5" fill="#d9dcdf"/><path d="M29 36 L36 29" stroke="#3a3f46" stroke-width="4" stroke-linecap="round"/></svg><span class="wm" aria-label="xl3mode"><b>xl3</b>mode</span><h1>LCXL3 Mode Editor</h1><button class="info" type="button" title="LCXL3 Mode Editor, version 2026-12-13 16:12" aria-label="Version: version 2026-12-13 16:12" data-icon="info"></button></div>
   <button id="bOpen" type="button">Open modes (.syx or .zip)</button>
   <button id="bProj" type="button" title="Shows what each control drives in the MPC project and its saved value. When the controller is connected, those values are also sent to it, so its screen and LEDs start where the project is. The project file itself is never changed.">Load MPC project (.xpj)</button>
   <button id="bLatest" class="ico" type="button" hidden aria-label="Load the latest MPC project" title="Load the latest MPC project: the newest project in your MPC projects folder, the folder the sync script copies the MPC’s projects into. The first time, it asks which folder that is. After that the editor watches the folder: a newer save loads by itself." data-icon="refresh"></button>
@@ -182,6 +187,7 @@ dialog .btns{display:grid;gap:8px}
   <button id="bUndo" type="button" disabled>Undo last send</button>
 </div>
 <div id="status" role="status" aria-live="polite"></div>
+<div id="updateBar" class="update-bar" hidden role="status"><span>A new version of xl3mode is ready.</span><button id="bUpdate" type="button" class="primary">Update now</button></div>
 <main>
   <nav id="pages" aria-label="Mode select"></nav>
   <section aria-label="Controller surface"><div class="pagetools" id="ptools"></div><div class="devwrap"><div id="device"></div></div></section>
@@ -687,11 +693,12 @@ function listPorts(){
   sd.value=[...sd.options].some(o=>o.value===keep&&keep)?keep:pick; $("bPorts").hidden=false; bindPorts();
   if(!(dev.inp&&dev.out)) showPorts(true);
 }
-async function connect(){
+async function connect(auto){
   if(!navigator.requestMIDIAccess){ say("This browser cannot talk to MIDI devices. Use Chrome, Edge or another Chromium browser for the controller connection.",true); return; }
-  try{ dev.acc=await navigator.requestMIDIAccess({sysex:true}); dev.acc.onstatechange=()=>listPorts(); listPorts(); $("bConn").textContent="Rescan";
+  try{ dev.acc=await navigator.requestMIDIAccess({sysex:true}); dev.acc.onstatechange=()=>listPorts(); listPorts(); $("bConn").textContent="Rescan"; $("bConn").classList.remove("pulse");
+    if(auto===true){ if(dev.inp&&dev.out) say($("status").textContent+" Controller connected."); return; }
     say(dev.inp&&dev.out?"Controller connected.":"MIDI is allowed, but no Launch Control XL 3 port was picked. Choose the ports by hand next to the Connect button.",!(dev.inp&&dev.out)); }
-  catch(e){ say("MIDI access was refused: "+e.message+". If the editor was opened as a local file, try serving it from localhost.",true); }
+  catch(e){ if(auto===true) return; say("MIDI access was refused: "+e.message+". If the editor was opened as a local file, try serving it from localhost.",true); }
 }
 async function readSlot(slot){
   const parts=[];
@@ -784,6 +791,10 @@ function pushValues(){
 $("bSaveOne").textContent="Save this mode ("+(HOSTED?".zip":".syx")+")"; $("bSaveAll").textContent="Save all modes (.zip)";
 if(HOSTED){ $("bConn").disabled=true; $("bConn").classList.remove("pulse"); $("dState").textContent="Only available in the local copy of the editor"; }
 loadBackup();
+const WEBAPP=!HOSTED&&/^https?:$/.test(location.protocol);
+// Web app (https or localhost): Chrome remembers the MIDI permission there, so connect by itself when it is already given.
+// Connecting only opens the ports; nothing is sent. A local file keeps the pulsing Connect button.
+if(WEBAPP&&navigator.requestMIDIAccess&&navigator.permissions) navigator.permissions.query({name:"midi",sysex:true}).then(p=>{ if(p.state==="granted") connect(true); }).catch(()=>{});
 const restored=restoreSession();
 if(restored!==null){ sel=0x10; multi=[]; render(); say("Restored your last session"+(restored?" from "+restored.replace(/\./g,":").replace(/:(\d\d)$/,""):"")+". Edits not yet saved to a file are marked with a dot."); }
 else { pages=[...Array(15)].map((_,i)=>blankMode(i+1)); render(); say("Started with 15 empty modes. Open your own modes, or connect and read them from the controller"+(SAMPLE.length?", or load the MPC example set from the list on the left.":".")); }
@@ -807,6 +818,20 @@ function showTip(el,now){
 document.addEventListener("pointerover",e=>{ const el=e.target.closest&&e.target.closest("[title],[data-tip]"); if(el){ if(el!==tipFor) showTip(el); } else if(tipFor) hideTip(); });
 document.addEventListener("focusin",e=>{ const el=e.target.closest&&e.target.closest("[title],[data-tip]"); if(el&&el.matches(":focus-visible")) showTip(el,true); else hideTip(); });
 for(const ev of ["pointerdown","keydown","scroll","focusout"]) document.addEventListener(ev,hideTip,true);
+
+/* Web app: the service worker (sw.js, made by tools/build-site.mjs) makes xl3mode installable and lets it start offline.
+   A new version waits until "Update now" is clicked, never in the middle of sending. */
+if(WEBAPP&&"serviceWorker" in navigator){
+  let waiting=null, asked=false, reloading=false;
+  const offer=sw=>{ waiting=sw; $("updateBar").hidden=false; };
+  navigator.serviceWorker.register("sw.js").then(reg=>{
+    if(reg.waiting&&navigator.serviceWorker.controller) offer(reg.waiting);
+    reg.addEventListener("updatefound",()=>{ const sw=reg.installing; sw.addEventListener("statechange",()=>{ if(sw.state==="installed"&&navigator.serviceWorker.controller) offer(sw); }); });
+    document.addEventListener("visibilitychange",()=>{ if(!document.hidden) reg.update().catch(()=>{}); });
+  }).catch(e=>console.warn("Service worker not registered:",e));
+  $("bUpdate").onclick=()=>{ if(busy){ say("Wait until the controller is done, then update."); return; } if(!waiting) return; asked=true; setTimeout(()=>waiting.postMessage("skipWaiting"),600); }; // 600 ms: the session is saved 500 ms after the last edit
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{ if(!asked||reloading) return; reloading=true; location.reload(); });
+}
 </script>
 </body>
 </html>

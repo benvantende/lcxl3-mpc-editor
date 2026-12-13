@@ -3,7 +3,8 @@
 #   brand/word-mark.svg     the name in Montserrat, "xl3" in the brand colour (--accent in src/editor.html),
 #                           font built in, dark text on light backgrounds and light text on dark ones (README)
 # Run it again after changing the name below or --accent in src/editor.html.
-# The logo mark (brand/logo-mark.svg) is drawn by hand; the editor has a copy inline in its header.
+# Also makes icons/*.png (the web app's icons) from brand/logo-mark.svg, which is drawn by hand;
+# the editor has a copy of it inline in its header.
 
 # ---- settings -------------------------------------------------------------
 WORDMARK="<b>xl3</b>mode"   # lowercase, no spaces; the part in <b> gets the brand colour
@@ -55,4 +56,20 @@ open(os.path.join(APP, "brand", "word-mark.svg"), "w").write(f"""<svg xmlns="htt
 """)
 print(f"brand/word-mark.svg  {w}×64")
 
+
+# ---- the icons, from the logo mark
+os.makedirs("icons", exist_ok=True)
+def icon(name, size, bg="transparent", scale=1.0):
+    inner = round(size * scale); pad = (size - inner) // 2
+    p = os.path.join(work, name + ".html")
+    open(p, "w").write(f'<html><body style="margin:0;background:{bg}"><img src="file://{mark}" style="display:block;width:{inner}px;height:{inner}px;margin:{pad}px"></body></html>')
+    chrome(f"--window-size={size},{size}", "--default-background-color=00000000", "--virtual-time-budget=1000",
+           "--screenshot=" + os.path.join(APP, "icons", name + ".png"), "file://" + p)
+    print(f"icons/{name}.png  {size}×{size}")
+icon("icon-192", 192)
+icon("icon-512", 512)
+tile = (re.search(r'<rect[^>]*fill="(#[0-9a-fA-F]+)"', open(mark).read()) or [None, "#3a3f46"])[1]
+icon("icon-maskable-512", 512, bg=tile, scale=0.8)      # maskable: the system cuts its own shape, so fill the square
+icon("apple-touch-icon", 180, bg=tile, scale=0.86)      # iOS rounds the corners itself and wants no transparency
+icon("favicon-32", 32)
 PY

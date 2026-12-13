@@ -29,7 +29,19 @@ You do not need to install anything.
 
 ## 2. Get the editor
 
-The whole editor is one file: `xl3mode.html`.
+There are two ways to use the editor. Both are the same editor.
+
+**Online, as an app (recommended):**
+
+1. Open **[benvantende.github.io/xl3mode](https://benvantende.github.io/xl3mode/)** in Chrome or Edge.
+2. To install it as an app: click the install icon at the right of the address bar (a screen with an arrow), or open the browser menu (⋮) and choose **Install xl3mode** (on a Chromebook: **Cast, save and share > Install page as app**). It then has its own window and an icon in the launcher or start menu, and works without internet once opened.
+3. **Updates:** when a new version is out, a card at the bottom right says "A new version of xl3mode is ready". Click **Update now** (not while sending to the controller). Your session stays.
+
+Online, Chrome remembers that you allowed MIDI, so the editor connects to the controller by itself when you open it. It also remembers the MPC projects folder (choose **Allow on every visit** when asked).
+
+Everything still runs on your own computer: your modes, `.syx` files and MPC projects are never uploaded. The online editor and a downloaded file each keep their own last session; switching between them, open your modes once in the new one.
+
+**As a file:** the whole editor is also one file, `xl3mode.html`.
 
 1. Go to the [latest release](https://github.com/benvantende/xl3mode/releases/latest) on GitHub.
 2. Under **Assets**, click **`xl3mode.html`**. The file lands in your Downloads folder.
