@@ -62,7 +62,10 @@ header h1{font-size:13px;font-weight:500;color:var(--muted);margin:0 0 0 2px;let
 #bFocus{margin-left:auto}
 /* Full screen: the mode list, the controls and the side panel; the top bars are hidden */
 body.focus header,body.focus #devbar,body.focus #status{display:none!important}
-body.focus main{padding-top:12px}
+body.focus{overflow:hidden}
+body.focus main{padding-top:12px;height:100vh;box-sizing:border-box;grid-template-rows:minmax(0,1fr)}
+body.focus main>section{overflow-y:auto;min-height:0;height:100%;padding-right:4px}
+body.focus #pages,body.focus #insp{overflow-y:auto;max-height:100%;align-self:start}
 #bUnfocus{display:none;position:fixed;top:12px;right:12px;z-index:60;opacity:.35;transition:opacity .2s}
 #bUnfocus:hover,#bUnfocus:focus-visible{opacity:1}
 body.focus #bUnfocus{display:inline-flex}
@@ -172,7 +175,7 @@ dialog .btns{display:grid;gap:8px}
 </head>
 <body>
 <header>
-  <div class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#3a3f46"/><path d="M15.6 49.4 A19 19 0 0 1 39.5 17.6" fill="none" stroke="#ffb000" stroke-width="5" stroke-linecap="round"/><path d="M36.5 9.5 L51 13.8 L41.6 25.2 Z" fill="#ffb000" stroke="#ffb000" stroke-width="2" stroke-linejoin="round"/><circle cx="29" cy="36" r="12.5" fill="#d9dcdf"/><path d="M29 36 L36 29" stroke="#3a3f46" stroke-width="4" stroke-linecap="round"/></svg><span class="wm" aria-label="xl3mode"><b>xl3</b>mode</span><h1>LCXL3 Mode Editor</h1><button class="info" type="button" title="LCXL3 Mode Editor, version 2026-12-13 17:05" aria-label="Version: version 2026-12-13 17:05" data-icon="info"></button></div>
+  <div class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#3a3f46"/><path d="M15.6 49.4 A19 19 0 0 1 39.5 17.6" fill="none" stroke="#ffb000" stroke-width="5" stroke-linecap="round"/><path d="M36.5 9.5 L51 13.8 L41.6 25.2 Z" fill="#ffb000" stroke="#ffb000" stroke-width="2" stroke-linejoin="round"/><circle cx="29" cy="36" r="12.5" fill="#d9dcdf"/><path d="M29 36 L36 29" stroke="#3a3f46" stroke-width="4" stroke-linecap="round"/></svg><span class="wm" aria-label="xl3mode"><b>xl3</b>mode</span><h1>LCXL3 Mode Editor</h1><button class="info" type="button" title="LCXL3 Mode Editor, version 2026-12-13 17:08" aria-label="Version: version 2026-12-13 17:08" data-icon="info"></button></div>
   <button id="bOpen" type="button">Open modes (.syx or .zip)</button>
   <button id="bProj" type="button" title="Shows what each control drives in the MPC project and its saved value. When the controller is connected, those values are also sent to it, so its screen and LEDs start where the project is. The project file itself is never changed.">Load MPC project (.xpj)</button>
   <button id="bLatest" class="ico" type="button" hidden aria-label="Load the latest MPC project" title="Load the latest MPC project: the newest project in your MPC projects folder, the folder the sync script copies the MPC’s projects into. The first time, it asks which folder that is. After that the editor watches the folder: a newer save loads by itself." data-icon="refresh"></button>

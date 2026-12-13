@@ -62,7 +62,10 @@ header h1{font-size:13px;font-weight:500;color:var(--muted);margin:0 0 0 2px;let
 #bFocus{margin-left:auto}
 /* Full screen: the mode list, the controls and the side panel; the top bars are hidden */
 body.focus header,body.focus #devbar,body.focus #status{display:none!important}
-body.focus main{padding-top:12px}
+body.focus{overflow:hidden}
+body.focus main{padding-top:12px;height:100vh;box-sizing:border-box;grid-template-rows:minmax(0,1fr)}
+body.focus main>section{overflow-y:auto;min-height:0;height:100%;padding-right:4px}
+body.focus #pages,body.focus #insp{overflow-y:auto;max-height:100%;align-self:start}
 #bUnfocus{display:none;position:fixed;top:12px;right:12px;z-index:60;opacity:.35;transition:opacity .2s}
 #bUnfocus:hover,#bUnfocus:focus-visible{opacity:1}
 body.focus #bUnfocus{display:inline-flex}
