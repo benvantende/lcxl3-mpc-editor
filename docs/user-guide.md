@@ -223,7 +223,7 @@ Sending values only changes what the controller shows and sends from; it doesn't
 
 ## 9. Follow mode and Mode 16
 
-- **Follow mode** (checkbox in the Controller row): when ticked, clicking a mode in the editor switches the controller to it, and switching modes on the controller selects the same mode in the editor. Untick it to look through modes in the editor without the controller changing, for example while you're playing.
+- **Follow mode** (checkbox behind the **gear** button next to Connect, ticked by default): when ticked, clicking a mode in the editor switches the controller to it, and switching modes on the controller selects the same mode in the editor. Untick it to look through modes in the editor without the controller changing, for example while you're playing.
 - **Mode 16 [Default]** is the controller's built-in mode. It can't be read, edited or cleared. The editor shows its layout from Novation's user guide (CC 13–52 on channel 16), greyed out, for reference.
 
 ![Mode 16, shown read-only](images/08-mode16.png)
