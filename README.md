@@ -27,7 +27,7 @@ Use it **online at [benvantende.github.io/xl3mode](https://benvantende.github.io
 - **Follow the controller's mode.** Selecting a mode in the editor switches the controller to it, and switching on the controller selects it in the editor.
 - **Show what the MPC does with each control.** Load an MPC project (`.xpj`) and the editor shows, per control, which MIDI Learn assignment it drives, with the value saved in the project (volume in dB, pan as left/right).
 - **Start a session in sync.** Loading a project also sends the saved values of every encoder and button assignment to the controller (as soon as it is connected). Faders get a mark showing where to put them.
-- **Full screen:** one click shows only the controls and their live values, as large as the screen allows.
+- **Full screen:** one click gives the mode list, the controls and the side panel the whole screen.
 - **Save and open sets** as `.syx` files or as a timestamped `.zip` of all 15 modes. The session is kept in the browser between visits.
 - **Mode 16 [Default]** is shown read-only, with the CCs listed in Novation's user guide (CC 13–52 on channel 16).
 

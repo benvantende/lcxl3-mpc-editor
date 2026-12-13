@@ -60,13 +60,9 @@ header h1{font-size:13px;font-weight:500;color:var(--muted);margin:0 0 0 2px;let
 .bar .pl{margin-left:6px}
 .bar .sep{width:1px;align-self:stretch;background:var(--line);margin:2px 4px}
 #bFocus{margin-left:auto}
-/* Full screen: only the controller surface, scaled to fit */
-body.focus header,body.focus #devbar,body.focus #status,body.focus #pages,body.focus #insp,body.focus #ptools{display:none!important}
-body.focus{overflow:hidden;background:#0b0c0d}
-body.focus main{display:block;padding:0;height:100vh}
-body.focus main>section{height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden}
-body.focus .devwrap{overflow:visible}
-body.focus #device{width:960px;transform-origin:center center;border:0;box-shadow:none}
+/* Full screen: the mode list, the controls and the side panel; the top bars are hidden */
+body.focus header,body.focus #devbar,body.focus #status{display:none!important}
+body.focus main{padding-top:12px}
 #bUnfocus{display:none;position:fixed;top:12px;right:12px;z-index:60;opacity:.35;transition:opacity .2s}
 #bUnfocus:hover,#bUnfocus:focus-visible{opacity:1}
 body.focus #bUnfocus{display:inline-flex}
@@ -199,7 +195,7 @@ dialog .btns{display:grid;gap:8px}
   <button id="bSendOne" type="button" disabled title="Send this mode to its slot on the controller">Send mode</button>
   <button id="bSendAll" type="button" disabled title="Send all 15 modes to the controller (slots that already hold the same mode are skipped)">Send all</button>
   <button id="bUndo" type="button" disabled title="Undo last send: put back what was in the slots before the last send">Undo send</button>
-  <button id="bFocus" class="ico" type="button" title="Full screen: only the controls (Esc leaves)" aria-label="Full screen: only the controls" data-icon="maximize"></button>
+  <button id="bFocus" class="ico" type="button" title="Full screen: modes, controls and side panel (Esc leaves)" aria-label="Full screen" data-icon="maximize"></button>
 </div>
 <div id="status" role="status" aria-live="polite"></div>
 <div id="updateBar" class="update-bar" hidden role="status"><span>A new version of xl3mode is ready.</span><button id="bUpdate" type="button" class="primary">Update now</button></div>
@@ -837,16 +833,13 @@ document.addEventListener("pointerover",e=>{ const el=e.target.closest&&e.target
 document.addEventListener("focusin",e=>{ const el=e.target.closest&&e.target.closest("[title],[data-tip]"); if(el&&el.matches(":focus-visible")) showTip(el,true); else hideTip(); });
 for(const ev of ["pointerdown","keydown","scroll","focusout"]) document.addEventListener(ev,hideTip,true);
 
-/* Full screen: only the controller surface, scaled to fill the screen. Esc (leaving the browser's full screen) or the corner button goes back. */
-function fitFocus(){ const d=$("device"); d.style.transform=""; if(!document.body.classList.contains("focus")) return;
-  const w=d.offsetWidth, h=d.offsetHeight, k=Math.min((innerWidth-32)/w,(innerHeight-32)/h); d.style.transform="scale("+k+")"; }
-function setFocus(on){ document.body.classList.toggle("focus",on); hideTip(); fitFocus();
+/* Full screen: hides the title bar, the Controller row and the message bar. Esc (leaving the browser's full screen) or the corner button goes back. */
+function setFocus(on){ document.body.classList.toggle("focus",on); hideTip();
   if(on&&document.fullscreenEnabled&&!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{});
   if(!on&&document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }
 $("bFocus").onclick=()=>setFocus(true); $("bUnfocus").onclick=()=>setFocus(false);
-document.addEventListener("fullscreenchange",()=>{ if(!document.fullscreenElement&&document.body.classList.contains("focus")) setFocus(false); else fitFocus(); });
+document.addEventListener("fullscreenchange",()=>{ if(!document.fullscreenElement&&document.body.classList.contains("focus")) setFocus(false);  });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&document.body.classList.contains("focus")) setFocus(false); });
-addEventListener("resize",fitFocus);
 
 /* Web app: the service worker (sw.js, made by tools/build-site.mjs) makes xl3mode installable and lets it start offline.
    A new version waits until "Update now" is clicked, never in the middle of sending. */
