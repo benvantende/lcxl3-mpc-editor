@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 — 2026-12-14
 
 - Hover texts, the gear panel and the update card have a rose left edge (was white, and gold on the update card): xl3mode's own colour among the owner's apps.
 - **Save and open remember the folder.** In Chrome and Edge, **Save this mode**, **Save all modes** and **Open modes** use the browser's own file dialog, which starts in the folder you used last for mode files (for example `Google Drive/LCXL3` on a Chromebook), also after closing the editor. You can choose the name and folder when saving, and opening a file from a folder makes it the starting place for the next save. Cancelling the dialog saves nothing and shows no error. Where the dialog is not available (other browsers), saving downloads the file as before.
