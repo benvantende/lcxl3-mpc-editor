@@ -189,13 +189,15 @@ The editor can read an MPC project and show, for each control, what it drives an
 
 The editor only reads the project; it never changes it.
 
+**Q-Links and Submixes.** The MPC's Q-Links are not learned in the project but in a global **MIDI Learn map** (a `.xmm` file in the MPC's **Midi Learn** folder). To see which control moves which Q-Link, give the editor that map: click **Load MPC project (.xpj)** and choose the `.xmm` file (or drag it onto the editor). The side panel then shows **MPC Q-Link**, for example **Q-Link 1**. With a project loaded too, it adds the project's Q-Link mode and what the Q-Link drives in Project mode, for example **Q-Link 1 · Screen mode (Project bank 1: Master Out · Volume — 78)**: in Screen mode the Q-Links follow the MPC's screen, so the Project-mode target is what they do on the Project Q-Link screen. The project's own MIDI Learn comes first, then the Q-Link, then the OP-Z names. Submixes are marked, as in **Drums (Submix) · Send 1**, because a track can have the same name. A control set to Global CC 102 with nothing behind it shows **Unassigned filler (CC 102)**.
+
 **OP-Z tracks.** A control that sends a CC on channel 5–8 also shows which Teenage Engineering OP-Z parameter it reaches, from a map built into the editor: channel 5 is the OP-Z's Bass track, 6 Lead, 7 Arp and 8 Chord, and CC 1–18 are Param 1 and 2, Filter Cutoff and Resonance, Envelope Attack/Decay/Sustain/Release, LFO Depth/Rate/Destination/Shape, FX 1 and 2 Send, Pan, Level, Portamento and Note Style (for example **OP-Z Bass (Ch 5) · Filter Cutoff**). This works without an MPC project too. When a loaded project assigns the same channel and CC, the project's target is shown instead. The OP-Z map has no values, so nothing extra is sent to the controller.
 
 #### Faster: copy projects from the MPC over the network
 
 If the MPC is on the same network as your computer, the script **`sync-mpc-projects.sh`** (in the repository, next to `xl3mode.html`) copies the MPC's projects for you over SSH. No Controller mode, no USB stick. It only reads from the MPC, copies only new or changed projects into an **`MPC projects`** folder next to the script, and never deletes anything.
 
-**Your MIDI Learn files come along.** The script also copies your own MIDI Learn mappings (`.xmm` files, from **MPC Documents > Midi Learn** on the MPC) into **`MPC projects/Midi Learn`**, also only new or changed ones. The MPC's factory mappings are left alone. It also tells you which mapping the MPC has active, for example "Active MIDI Learn mapping on the MPC: LCXL3 MPC.xmm". So you have a copy of every mapping you made, next to the projects that use it.
+**Your MIDI Learn files come along.** The script also copies your own MIDI Learn mappings (`.xmm` files, from **MPC Documents > Midi Learn** on the MPC) into **`MPC projects/Midi Learn`**, also only new or changed ones. The MPC's factory mappings are left alone. It also tells you which mapping the MPC has active, for example "Active MIDI Learn mapping on the MPC: LCXL3 MPC.xmm". So you have a copy of every mapping you made, next to the projects that use it. With **Load the latest MPC project**, the editor also reads these maps: it uses the one the MPC has active (the script notes its name in `Midi Learn/active.txt`), or else the one with the most assignments.
 
 What you need:
 

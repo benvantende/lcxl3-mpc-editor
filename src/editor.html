@@ -190,11 +190,12 @@ dialog .btns{display:grid;gap:8px}
 <header>
   <div class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#3a3f46"/><path d="M15.6 49.4 A19 19 0 0 1 39.5 17.6" fill="none" stroke="#ffb000" stroke-width="5" stroke-linecap="round"/><path d="M36.5 9.5 L51 13.8 L41.6 25.2 Z" fill="#ffb000" stroke="#ffb000" stroke-width="2" stroke-linejoin="round"/><circle cx="29" cy="36" r="12.5" fill="#d9dcdf"/><path d="M29 36 L36 29" stroke="#3a3f46" stroke-width="4" stroke-linecap="round"/></svg><span class="wm" aria-label="xl3mode"><b>xl3</b>mode</span><h1>LCXL3 Mode Editor</h1><button class="info" type="button" title="LCXL3 Mode Editor, __BUILD__" aria-label="Version: __BUILD__" data-icon="info"></button></div>
   <button id="bOpen" type="button">Open modes (.syx or .zip)</button>
-  <button id="bProj" type="button" title="Shows what each control drives in the MPC project and its saved value. When the controller is connected, those values are also sent to it, so its screen and LEDs start where the project is. The project file itself is never changed.">Load MPC project (.xpj)</button>
+  <button id="bProj" type="button" title="Shows what each control drives in the MPC project and its saved value. When the controller is connected, those values are also sent to it, so its screen and LEDs start where the project is. The project file itself is never changed.
+Also takes a MIDI Learn map (.xmm) from the MPC's Midi Learn folder: then the side panel names the Q-Link a control moves.">Load MPC project (.xpj)</button>
   <button id="bLatest" class="ico" type="button" hidden aria-label="Load the latest MPC project" title="Load the latest MPC project: the newest project in your MPC projects folder, the folder the sync script copies the MPC’s projects into. The first time, it asks which folder that is. After that the editor watches the folder: a newer save loads by itself." data-icon="refresh"></button>
   <button id="bDir" class="ico" type="button" hidden title="Choose the MPC projects folder" aria-label="Choose the MPC projects folder" data-icon="folderOpen"></button>
   <input id="fSyx" class="hid" type="file" accept=".syx,.zip" multiple tabindex="-1" aria-hidden="true">
-  <input id="fProj" class="hid" type="file" accept=".xpj" tabindex="-1" aria-hidden="true">
+  <input id="fProj" class="hid" type="file" accept=".xpj,.xmm" tabindex="-1" aria-hidden="true">
   <span class="sp"></span>
   <button id="bSaveOne" type="button">Save this mode</button>
   <button id="bSaveAll" type="button" class="primary">Save all modes</button>
@@ -726,31 +727,84 @@ async function readZip(d){
   }
   return out;
 }
-function projectTargets(data){
+// Names for MPC project targets: insert names per track, submix and return; which channels are submixes.
+function projectNames(data){
   const fx=m=>{const o={};try{for(const e of m.mixable.inserts.effects)o[e.index]=e.plugin.description.name;}catch(e){}return o;};
-  const tfx={}, pfx={};
+  const tfx={}, pfx={}, sub=new Set();
   for(const t of data.tracks||[]){ const p=t.program||{}; tfx[t.name]=fx(p); if(p.drum&&p.drum.instruments) pfx[t.name]=p.drum.instruments.map(fx); }
-  for(const s of (data.mixer&&data.mixer.submixes)||[]) tfx[s.name]=fx(s);
-  const STD={7:"Volume",10:"Pan",91:"Send 1",92:"Send 2",93:"Send 3",94:"Send 4",256:"Mute"}, map={};
+  for(const s of (data.mixer&&data.mixer.submixes)||[]){ if(!s||!s.name) continue; tfx[s.name]=fx(s); sub.add(s.name); }
+  for(const s of (data.mixer&&data.mixer.sends)||[]) if(s&&s.name&&!Object.keys(tfx[s.name]||{}).length) tfx[s.name]=fx(s);   // returns
+  return {tfx,pfx,sub};
+}
+const STD_PARAMS={7:"Volume",10:"Pan",91:"Send 1",92:"Send 2",93:"Send 3",94:"Send 4",256:"Mute"}, NO_PARAM=2147483647;
+// One target (track, pad, parameter) as text and value unit. par: the parameter name MIDI Learn gives, if any.
+// A track that is one of the project's submixes is marked "(Submix)", as the same names also exist as tracks.
+function targetText(td,nm,par){
+  const tr=td.track, ii=td.instrumentIndex, p=td.parameter; if(!tr||p===NO_PARAM) return null;
+  const pn=par||STD_PARAMS[p]||"parameter "+p; let s, u="pct";
+  if(ii!=null&&ii<128){
+    const who=tr+" › Pad "+String.fromCharCode(65+(ii>>4))+String((ii&15)+1).padStart(2,"0");
+    if(p>=8192){const sl=(p>>12)-2; s=who+" · insert "+(sl+1)+" "+(((nm.pfx[tr]||[])[ii]||{})[sl]||"?")+" · "+pn;}
+    else if(p>=1146&&p<=1149){ s=who+" · insert "+(p-1145)+" on/off"; u="sw"; }
+    else { s=who+" · "+pn; u=p===518?"vol":p===526?"sw":"pct"; }
+  }else{
+    const who=tr+(nm.sub.has(tr)?" (Submix)":"");
+    if(p>=24576){const sl=(p>>12)-6; s=who+" · insert "+(sl+1)+" "+((nm.tfx[tr]||{})[sl]||"?")+" · "+pn;}
+    else if(p>=326&&p<=329){ s=who+" · insert "+(p-325)+" on/off"; u="sw"; }
+    else { s=who+" · "+(STD_PARAMS[p]||pn); u=p===7?"vol":p===10?"pan":p===256?"sw":"pct"; }
+  }
+  return {s,u};
+}
+const unit01=x=>Math.max(0,Math.min(1,+x||0));
+function projectTargets(data){
+  const nm=projectNames(data), map={};
   for(const x of (data.midiLearnSettings&&data.midiLearnSettings.controls)||[]){
-    const m=x.mapping, nm=x.control.name||"", par=nm.includes("(")?nm.slice(nm.indexOf("(")+1,nm.lastIndexOf(")")):"?";
+    const m=x.mapping, n=x.control.name||"", par=n.includes("(")?n.slice(n.indexOf("(")+1,n.lastIndexOf(")")):"?";
     if(!m||m.channel<1) continue;
     for(const td of x.control.targetData||[]){
-      const tr=td.track, ii=td.instrumentIndex, p=td.parameter; if(!tr) continue; let s, u="pct";
-      if(ii!=null&&ii<128){
-        const who=tr+" › Pad "+String.fromCharCode(65+(ii>>4))+String((ii&15)+1).padStart(2,"0");
-        if(p>=8192){const sl=(p>>12)-2; s=who+" · insert "+(sl+1)+" "+(((pfx[tr]||[])[ii]||{})[sl]||"?")+" · "+par;}
-        else if(p>=1146&&p<=1149){ s=who+" · insert "+(p-1145)+" on/off"; u="sw"; }
-        else { s=who+" · "+par; u=p===518?"vol":p===526?"sw":"pct"; }
-      }else{
-        if(p>=24576){const sl=(p>>12)-6; s=tr+" · insert "+(sl+1)+" "+((tfx[tr]||{})[sl]||"?")+" · "+par;}
-        else if(p>=326&&p<=329){ s=tr+" · insert "+(p-325)+" on/off"; u="sw"; }
-        else { s=tr+" · "+(STD[p]||par); u=p===7?"vol":p===10?"pan":p===256?"sw":"pct"; }
-      }
-      const k=m.channel+":"+m.data1; const v=Math.max(0,Math.min(1,+x.control.controlValue||0)); (map[k]=map[k]||[]); if(!map[k].some(o=>o.s===s)) map[k].push({s,v,u});
+      const t=targetText(td,nm,par); if(!t) continue;
+      const k=m.channel+":"+m.data1, v=unit01(x.control.controlValue); (map[k]=map[k]||[]); if(!map[k].some(o=>o.s===t.s)) map[k].push({s:t.s,v,u:t.u});
     }
   }
   return map;
+}
+// The project's Q-Links: its Q-Link mode (Screen, Project 1, StepSequencer, …) and what the 16 Q-Links drive in
+// Project mode, banks 1 and 2 (null where a Q-Link has no target).
+function projectQLinks(data){
+  const nm=projectNames(data);
+  const bank=k=>{ const g=(data[k]&&data[k].controlGroupData)||[];
+    return [...Array(16)].map((_,i)=>{ const q=g[i]; if(!q) return null; const ts=(q.targetData||[]).map(td=>targetText(td,nm,null)).filter(Boolean);
+      return ts.length?{s:ts.map(t=>t.s).join(" + "),v:unit01(q.controlValue),u:ts[0].u}:null; }); };
+  return {mode:String(data.qlinkMode||""),banks:[bank("qlinkProjectModeAssignments"),bank("qlinkProjectModeAssignments2")]};
+}
+// What the inspector says for Q-Link n: the number, and with a project its mode and Project-mode targets.
+function qlinkText(n,q){
+  const s="Q-Link "+n; if(!q) return s;
+  const one=k=>{ const x=q.banks[k]&&q.banks[k][n-1]; return x?x.s+" — "+Math.round(x.v*127):"not assigned"; };
+  const pm=/^project\s*(\d)?$/i.exec(q.mode.trim());
+  if(pm) return s+" · Project bank "+(pm[1]==="2"?2:1)+": "+one(pm[1]==="2"?1:0);
+  const has2=q.banks[1]&&q.banks[1].some(Boolean);
+  return s+" · "+(q.mode||"Unknown")+" mode (Project bank 1: "+one(0)+(has2?"; Project bank 2: "+one(1):"")+")";
+}
+// A global MIDI Learn map (.xmm from the MPC's Midi Learn folder). Only learned entries count: Mapping_channel -1
+// is "not learned", 0 the placeholder on target 120. Target_control 24-39 are Q-Links 1-16; qlinks: "ch:cc" -> n.
+function parseXmm(text){
+  const qlinks={}; let assigned=0;
+  for(const m of String(text).matchAll(/<pairing>([\s\S]*?)<\/pairing>/g)){
+    const a=k=>{ const r=new RegExp(k+'="(-?\\d+)"').exec(m[1]); return r?+r[1]:null; };
+    const t=a("Target_control"), ty=a("Mapping_type"), ch=a("Mapping_channel"), d1=a("Mapping_data1");
+    if(t==null||ch==null||ch<1||ch>16||d1==null) continue;
+    assigned++;
+    if(ty===2&&t>=24&&t<=39) qlinks[ch+":"+d1]=t-23;
+  }
+  return {qlinks,assigned};
+}
+// Which .xmm to use from a folder: the MPC's active mapping if it is known and has assignments, else the one with
+// the most assignments (newest first on a tie); null when none has any. list: [{name, lastModified, xmm}].
+function chooseXmm(list,active){
+  const ok=list.filter(x=>x.xmm&&x.xmm.assigned>0); if(!ok.length) return null;
+  const a=active&&ok.find(x=>x.name===active); if(a) return a;
+  return ok.slice().sort((p,q)=>q.xmm.assigned-p.xmm.assigned||(q.lastModified||0)-(p.lastModified||0))[0];
 }
 // Built-in OP-Z map: the OP-Z's fixed CCs for its synth tracks on MIDI channels 5-8 (as in the owner's OP-Z modes).
 // Only a label for the inspector: it has no values, so nothing is sent to the controller from it.
@@ -758,14 +812,17 @@ const OPZ_TRACKS={5:"Bass",6:"Lead",7:"Arp",8:"Chord"};
 const OPZ_PARAMS={1:"Param 1",2:"Param 2",3:"Filter Cutoff",4:"Filter Resonance",5:"Envelope Attack",6:"Envelope Decay",7:"Envelope Sustain",8:"Envelope Release",
   9:"LFO Depth",10:"LFO Rate",11:"LFO Destination",12:"LFO Shape",13:"FX 1 Send",14:"FX 2 Send",15:"Pan",16:"Level",17:"Portamento",18:"Note Style"};
 function opzLabel(ch,cc){ const t=OPZ_TRACKS[ch], p=OPZ_PARAMS[cc]; return t&&p?"OP-Z "+t+" (Ch "+ch+") · "+p:null; }
-// What a CC on channel ch drives: the MPC project's targets first, else the OP-Z map, else null.
-function ccTarget(targets,ch,cc){ const tg=targets&&targets[ch+":"+cc]; if(tg&&tg.length) return {from:"mpc",list:tg};
+// What a CC on channel ch drives: the MPC project's own MIDI Learn first, then a Q-Link from the global MIDI Learn
+// map (.xmm; qinfo: the project's Q-Links, if one is loaded), then the OP-Z map; else null.
+function ccTarget(targets,ch,cc,xmm,qinfo){ const k=ch+":"+cc, tg=targets&&targets[k]; if(tg&&tg.length) return {from:"mpc",list:tg};
+  const n=xmm&&xmm[k]; if(n) return {from:"qlink",n,s:qlinkText(n,qinfo)};
   const s=opzLabel(ch,cc); return s?{from:"opz",s}:null; }
 /*CORE-END*/
 
 const SAMPLE=/*__PAGES__*/[];
-const EX_TARGETS=/*__TARGETS__*/{}, EX_FROM=/*__TARGETS_FROM__*/"";
-let TARGETS={}, targetsFrom="";
+const EX_TARGETS=/*__TARGETS__*/{}, EX_FROM=/*__TARGETS_FROM__*/"", EX_QINFO=/*__QINFO__*/null, EX_XMM=/*__XMM__*/{}, EX_XMM_FROM=/*__XMM_FROM__*/"";
+let TARGETS={}, targetsFrom="", QINFO=null;   // the loaded MPC project: its MIDI Learn ("ch:cc" -> targets) and its Q-Links
+let XMM={}, xmmFrom="";                       // the global MIDI Learn map (.xmm): "ch:cc" -> Q-Link number
 let pages=[], cur=0, sel=0x10, multi=[], busy=false, onDefault=false, pushPending=false;
 const HOSTED=!!(window.claude&&window.claude.use);
 const $=id=>document.getElementById(id);
@@ -805,11 +862,11 @@ async function swapSet(title,fn,done){
 }
 const SKEY="lcxl3-session", toB64=u=>{ let s=""; for(let i=0;i<u.length;i++) s+=String.fromCharCode(u[i]); return btoa(s); };
 let sessTimer=0;
-function queueSession(){ clearTimeout(sessTimer); sessTimer=setTimeout(()=>{ try{ localStorage.setItem(SKEY,JSON.stringify({v:1,when:stamp(),cur,targets:TARGETS,targetsFrom,pages:pages.map(p=>({d:toB64(emitSyx(p)),o:toB64(p.orig),dirty:p.dirty,src:p.src}))})); }catch(e){} },500); }
+function queueSession(){ clearTimeout(sessTimer); sessTimer=setTimeout(()=>{ try{ localStorage.setItem(SKEY,JSON.stringify({v:1,when:stamp(),cur,targets:TARGETS,targetsFrom,qinfo:QINFO,xmm:XMM,xmmFrom,pages:pages.map(p=>({d:toB64(emitSyx(p)),o:toB64(p.orig),dirty:p.dirty,src:p.src}))})); }catch(e){} },500); }
 function restoreSession(){
   try{ const j=JSON.parse(localStorage.getItem(SKEY)||"null"); if(!j||j.v!==1||!j.pages||!j.pages.length) return null;
     pages=j.pages.map(x=>{ const pg=parseSyx(b64(x.d)); pg.orig=b64(x.o); pg.dirty=!!x.dirty; pg.src=x.src||""; return pg; });
-    fillTo15(); cur=Math.min(j.cur||0,14); TARGETS=j.targets||{}; targetsFrom=j.targetsFrom||""; return j.when||""; }catch(e){ return null; }
+    fillTo15(); cur=Math.min(j.cur||0,14); TARGETS=j.targets||{}; targetsFrom=j.targetsFrom||""; QINFO=j.qinfo||null; XMM=j.xmm||{}; xmmFrom=j.xmmFrom||""; return j.when||""; }catch(e){ return null; }
 }
 function loadSet(list){ onDefault=false; pages=sortSet(list).map(mk); fillTo15(); cur=0; sel=0x10; multi=[]; render(); }
 let DEF16=null;
@@ -839,8 +896,8 @@ function renderPages(){
   { const b=document.createElement("button"); b.type="button"; b.className="dflt"; b.setAttribute("aria-current",onDefault); b.title="The controller’s built-in default mode. It can be selected but not read, edited or cleared.";
     b.innerHTML='<span class="n">16</span><span class="t">Mode 16 [Default]</span>'; b.onclick=()=>{ onDefault=true; render(); followMode(); }; nav.appendChild(b); }
   const extra=(text,fn)=>{ const b=document.createElement("button"); b.type="button"; b.className="mini"; b.textContent=text; b.onclick=fn; nav.appendChild(b); };
-  extra("New empty set",()=>swapSet("Start a new empty set?",()=>{ pages=[...Array(15)].map((_,i)=>blankMode(i+1)); TARGETS={}; targetsFrom=""; },"Started a new set of 15 empty modes."));
-  if(SAMPLE.length) extra("Load MPC example set",()=>swapSet("Load the MPC example set?",()=>{ pages=sortSet(SAMPLE.map(x=>({name:x.n,data:b64(x.d)}))).map(mk); TARGETS=EX_TARGETS; targetsFrom=EX_FROM; },"Loaded the fixed MPC example set and its project values."));
+  extra("New empty set",()=>swapSet("Start a new empty set?",()=>{ pages=[...Array(15)].map((_,i)=>blankMode(i+1)); TARGETS={}; targetsFrom=""; QINFO=null; },"Started a new set of 15 empty modes."));
+  if(SAMPLE.length) extra("Load MPC example set",()=>swapSet("Load the MPC example set?",()=>{ pages=sortSet(SAMPLE.map(x=>({name:x.n,data:b64(x.d)}))).map(mk); TARGETS=EX_TARGETS; targetsFrom=EX_FROM; QINFO=EX_QINFO; if(Object.keys(EX_XMM).length){ XMM=EX_XMM; xmmFrom=EX_XMM_FROM; } },"Loaded the fixed MPC example set and its project values."));
   queueSession();
 }
 function ctlButton(id){
@@ -978,11 +1035,11 @@ function renderInsp(){
     if(k==="btn"){ swatches(a,ts,1,"LED colour when off (left half of the strip)",true); swatches(a,ts,2,"LED colour when on (right half)",true); }
   }
   if(one&&v.type===2){ const f=document.createElement("div"); f.className="f"; const kk=document.createElement("span"); kk.className="k"; f.appendChild(kk);
-    const tc=ccTarget(TARGETS,v.glob?1:v.ch,v.num); kk.textContent=tc&&tc.from==="opz"?"OP-Z (built-in map)":"In the MPC project";
+    const tc=ccTarget(TARGETS,v.glob?1:v.ch,v.num,XMM,QINFO); kk.textContent=tc&&tc.from==="opz"?"OP-Z (built-in map)":tc&&tc.from==="qlink"?"MPC Q-Link (MIDI Learn map"+(xmmFrom?" “"+xmmFrom+"”":"")+")":"In the MPC project";
     if(tc&&tc.from==="mpc"){ const ul=document.createElement("ul"); ul.className="tg"; for(const o of tc.list){ const li=document.createElement("li"); li.textContent=o.s+" — "+Math.round(o.v*127)+" · "+unit(o); ul.appendChild(li);} f.appendChild(ul); }
     else if(tc){ const d=document.createElement("div"); d.textContent=tc.s; f.appendChild(d);
-      if(targetsFrom){ const q=document.createElement("div"); q.className="note"; q.textContent="Not assigned in "+targetsFrom+"."; f.appendChild(q); } }
-    else { const d=document.createElement("div"); d.textContent=!targetsFrom?"No MPC project is loaded.":"Nothing is assigned to CC "+v.num+" on channel "+(v.glob?"1 (assumed for Global)":v.ch)+"."; f.appendChild(d); }
+      if(targetsFrom&&tc.from==="opz"){ const q=document.createElement("div"); q.className="note"; q.textContent="Not assigned in "+targetsFrom+"."; f.appendChild(q); } }
+    else { const d=document.createElement("div"); d.textContent=v.glob&&v.num===102?"Unassigned filler (CC 102)":!targetsFrom?"No MPC project is loaded.":"Nothing is assigned to CC "+v.num+" on channel "+(v.glob?"1 (assumed for Global)":v.ch)+"."; f.appendChild(d); }
     a.appendChild(f); }
   if(one){ const r=document.createElement("div"); r.className="f"; r.innerHTML='<span class="k">Raw record</span><span class="raw"></span>'; r.querySelector(".raw").textContent=[0x40+t.p.length,t.id,...t.p].map(x=>x.toString(16).padStart(2,"0")).join(" "); a.appendChild(r); }
   const n=document.createElement("p"); n.className="note"; n.textContent=(targetsFrom?"Targets and values come from "+targetsFrom+", as it was last saved. ":"Load an MPC project to see what each control drives. ")+(one?"Shift-click other controls to change several at once. ":"")+"Colours are a preview of the Novation palette."; a.appendChild(n); lockInsp();
@@ -1015,15 +1072,36 @@ async function place(list,skipped,what,at){
     say((one?"Mode "+(at+1)+" replaced with "+list[0].name:"Modes "+(start+1)+"–"+(start+cnt)+" replaced")+"."+skipped); }
   else { loadSet(list); say("Opened "+Math.min(n,15)+" mode"+(n>1?"s":"")+", replacing the previous set."+(n<15?" Slots "+(n+1)+"–15 are empty.":"")+over+skipped); }
 }
-async function readProject(f,label){
-  try{ label=label||f.name; say("Reading "+label+" …");
+async function readProject(f,label,extra){
+  try{ label=label||f.name; extra=extra||""; say("Reading "+label+" …");
     const txt=await new Response(f.stream().pipeThrough(new DecompressionStream("gzip"))).text();
-    const j=JSON.parse(txt.slice(txt.indexOf("{"))); TARGETS=projectTargets(j.data||j); targetsFrom=f.name; for(const k in live) delete live[k]; render(); queueSession();
-    const n=Object.keys(TARGETS).length, base="Loaded "+n+" assigned CC"+(n===1?"":"s")+" from "+label+".";
+    const j=JSON.parse(txt.slice(txt.indexOf("{"))); TARGETS=projectTargets(j.data||j); QINFO=projectQLinks(j.data||j); targetsFrom=f.name; for(const k in live) delete live[k]; render(); queueSession();
+    const n=Object.keys(TARGETS).length, base="Loaded "+n+" assigned CC"+(n===1?"":"s")+" from "+label+"."+extra;
     if(dev.inp&&dev.out&&!busy){ pushPending=false; await guard(async()=>say(base+" "+await pushValues())); }
     else { pushPending=n>0; say(base+(n?" The values are sent to the controller as soon as it is connected.":"")); }
   }catch(e){ say("Could not read that project: "+e.message+".",true); }
 }
+/* Global MIDI Learn map (.xmm): which channel:CC moves which Q-Link. Kept with the session. */
+function xmmSummary(q){ const ks=Object.keys(q).sort((a,b)=>q[a]-q[b]); if(!ks.length) return "no Q-Links";
+  const chs=[...new Set(ks.map(k=>k.split(":")[0]))];
+  return ks.length+" Q-Link"+(ks.length===1?"":"s")+" (Q-Link "+q[ks[0]]+(ks.length>1?"–"+q[ks[ks.length-1]]:"")+" on channel "+chs.join(", ")+")"; }
+function useXmm(name,x){ XMM=x.qlinks; xmmFrom=name; render(); queueSession(); return "MIDI Learn map “"+name+"”: "+xmmSummary(XMM)+"."; }
+async function readXmm(f){
+  try{ const x=parseXmm(await f.text());
+    if(!x.assigned){ say("“"+f.name+"” has no MIDI Learn assignments"+(xmmFrom?"; still using “"+xmmFrom+"”":"")+".",true); return; }
+    say("Loaded "+useXmm(f.name,x).replace(/^M/,"the M")); }
+  catch(e){ say("Could not read that MIDI Learn map: "+e.message+".",true); } }
+// In the MPC projects folder: the .xmm files at the top and in "Midi Learn" (where the sync script puts them, with
+// active.txt naming the MPC's active mapping). Uses the chosen one if it differs from the current; returns a message or "".
+async function xmmFromFolder(d){
+  const list=[]; let active="";
+  const scan=async(dir)=>{ for await(const [n,h] of dir.entries()) if(h.kind==="file"&&/\.xmm$/i.test(n)){ const f=await h.getFile(); list.push({name:n,lastModified:f.lastModified,xmm:parseXmm(await f.text())}); } };
+  try{ await scan(d); }catch(e){}
+  try{ const ml=await d.getDirectoryHandle("Midi Learn"); await scan(ml);
+    try{ active=(await (await (await ml.getFileHandle("active.txt")).getFile()).text()).trim(); }catch(e){} }catch(e){}
+  const c=chooseXmm(list,active); if(!c) return "";
+  if(c.name===xmmFrom&&JSON.stringify(c.xmm.qlinks)===JSON.stringify(XMM)) return "";
+  return " "+useXmm(c.name,c.xmm); }
 $("bOpen").onclick=async()=>{ try{ const fl=await openSyxFile(); if(fl&&fl.length) await readFiles(fl); }catch(e){ say("Could not open: "+((e&&e.message)||e)+".",true); } };
 $("fSyx").onchange=e=>{ if(e.target.files.length) readFiles([...e.target.files]); e.target.value=""; };
 /* MPC projects folder: remembered between sessions (Chrome's folder access, page only) */
@@ -1046,7 +1124,7 @@ async function loadLatest(){
   if(!b){ say("No .xpj project found in “"+d.name+"”. Run the sync script first, or choose another folder with the folder button.",true); return; }
   const when=new Date(b.f.lastModified).toLocaleString([], {dateStyle:"short",timeStyle:"short"}), key=b.rel+"|"+b.f.lastModified;
   if(key===latestSeen&&targetsFrom===b.f.name){ say("“"+b.rel+"” (saved "+when+") is still the newest project and is already loaded. A newer save on the MPC loads by itself once the sync script has copied it."); return; }
-  latestSeen=key; latestTime=Math.max(latestTime,b.f.lastModified); await readProject(b.f,b.rel+" (saved "+when+")"); follow(true); }
+  latestSeen=key; latestTime=Math.max(latestTime,b.f.lastModified); const xm=await xmmFromFolder(d).catch(()=>""); await readProject(b.f,b.rel+" (saved "+when+")",xm); follow(true); }
 /* Watch the folder: a project saved later than the newest one seen loads by itself. */
 let latestTime=0, watchTimer=null, watching=false;
 function follow(on){ clearInterval(watchTimer); watchTimer=on?setInterval(watchTick,3000):null; $("bLatest").classList.toggle("follow",on);
@@ -1054,23 +1132,24 @@ function follow(on){ clearInterval(watchTimer); watchTimer=on?setInterval(watchT
   $("bLatest").title=t; $("bLatest").setAttribute("aria-label",on?"Load the latest MPC project (watching the folder)":"Load the latest MPC project"); }
 async function watchTick(){ if(watching||busy||!projDir) return; watching=true;
   try{ if((await projDir.queryPermission({mode:"read"}))!=="granted"){ follow(false); return; }
-    const b=await newestXpj(projDir); if(!b||b.f.lastModified<=latestTime) return;
+    const xm=await xmmFromFolder(projDir).catch(()=>"");
+    const b=await newestXpj(projDir); if(!b||b.f.lastModified<=latestTime){ if(xm) say("Loaded the"+xm.replace(/^ M/," M")); return; }
     latestTime=b.f.lastModified; latestSeen=b.rel+"|"+b.f.lastModified;
     const when=new Date(b.f.lastModified).toLocaleTimeString([], {timeStyle:"short"}), btn=$("bLatest");
     btn.classList.remove("fresh"); void btn.offsetWidth; btn.classList.add("fresh");
-    await readProject(b.f,b.rel+", saved on the MPC at "+when);
+    await readProject(b.f,b.rel+", saved on the MPC at "+when,xm);
   }catch(e){ follow(false); say("Stopped watching the MPC projects folder: "+e.message+". Click “Load the latest MPC project” to start again.",true); }
   finally{ watching=false; } }
 async function pickProject(){
   if(!FS||!projDir) return $("fProj").click();
-  try{ const [h]=await showOpenFilePicker({id:"mpc-projects",startIn:projDir,types:[{description:"MPC project",accept:{"application/octet-stream":[".xpj"]}}]}); readProject(await h.getFile()); }
+  try{ const [h]=await showOpenFilePicker({id:"mpc-projects",startIn:projDir,types:[{description:"MPC project or MIDI Learn map",accept:{"application/octet-stream":[".xpj"],"application/xml":[".xmm"]}}]}); const f=await h.getFile(); /\.xmm$/i.test(f.name)?readXmm(f):readProject(f); }
   catch(e){ if(e.name!=="AbortError") $("fProj").click(); } }
 if(FS){ $("bLatest").hidden=false; $("bDir").hidden=false; $("bLatest").onclick=loadLatest; $("bDir").onclick=pickDir;
   idb("readonly",s=>s.get("projDir")).then(async d=>{ if(!d) return; projDir=d; dirTitle();
     if((await d.queryPermission({mode:"read"}))==="granted"){ const b=await newestXpj(d).catch(()=>null); if(b){ latestTime=b.f.lastModified; latestSeen=b.rel+"|"+b.f.lastModified; } follow(true); } }).catch(()=>{}); }
-$("bProj").onclick=pickProject; $("fProj").onchange=e=>{ if(e.target.files[0]) readProject(e.target.files[0]); e.target.value=""; };
+$("bProj").onclick=pickProject; $("fProj").onchange=e=>{ const f=e.target.files[0]; if(f) (/\.xmm$/i.test(f.name)?readXmm(f):readProject(f)); e.target.value=""; };
 document.addEventListener("dragover",e=>e.preventDefault());
-document.addEventListener("drop",e=>{ e.preventDefault(); const fl=[...e.dataTransfer.files]; const x=fl.find(f=>/\.xpj$/i.test(f.name)); const s=fl.filter(f=>/\.(syx|zip)$/i.test(f.name)); if(s.length) readFiles(s); if(x) readProject(x); });
+document.addEventListener("drop",e=>{ e.preventDefault(); const fl=[...e.dataTransfer.files]; const x=fl.find(f=>/\.xpj$/i.test(f.name)), m=fl.find(f=>/\.xmm$/i.test(f.name)); const s=fl.filter(f=>/\.(syx|zip)$/i.test(f.name)); if(s.length) readFiles(s); if(m) readXmm(m); if(x) readProject(x); });
 
 /*FILES-START*/
 // Saving and opening mode files (.syx, or a set as .zip). Where Chrome offers its file pickers, save and open

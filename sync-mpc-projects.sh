@@ -20,7 +20,8 @@
 # MIDI Learn files: only your own, from "/nvme/MPC Documents/Midi Learn" (set
 # MPC_MIDILEARN for another folder); the MPC's factory mappings are never copied.
 # The script also says which mapping the MPC has active (MidiLearnPreviousMapping
-# in its settings; the settings file itself is only read, never copied).
+# in its settings; the settings file itself is only read, never copied), and
+# writes its name to "Midi Learn/active.txt", so the editor uses that mapping.
 
 set -eu
 
@@ -131,6 +132,11 @@ if [ -n "$active" ]; then
   name=$(printf '%s\n' "$active" | sed -n 's|.*[/"\\>:=]\([^/"\\<>:=]*\.xmm\).*|\1|p' | head -n 1 | sed 's/^[[:space:]]*//')
   [ -n "$name" ] || name=$(printf '%s\n' "$active" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
   if [ "$name" != "$lastactive" ]; then echo "Active MIDI Learn mapping on the MPC: $name"; lastactive=$name; fi
+  # For the editor: the active mapping's name in Midi Learn/active.txt (written only when it changes).
+  case $name in
+    *.xmm) [ "$(cat "$mldest/active.txt" 2>/dev/null || true)" = "$name" ] ||
+             { mkdir -p "$mldest"; printf '%s\n' "$name" > "$mldest/active.txt"; } ;;
+  esac
 fi
 
 if [ $((new + same + failed)) = 0 ]; then
