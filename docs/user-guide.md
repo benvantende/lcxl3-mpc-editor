@@ -195,6 +195,8 @@ The editor only reads the project; it never changes it.
 
 If the MPC is on the same network as your computer, the script **`sync-mpc-projects.sh`** (in the repository, next to `xl3mode.html`) copies the MPC's projects for you over SSH. No Controller mode, no USB stick. It only reads from the MPC, copies only new or changed projects into an **`MPC projects`** folder next to the script, and never deletes anything.
 
+**Your MIDI Learn files come along.** The script also copies your own MIDI Learn mappings (`.xmm` files, from **MPC Documents > Midi Learn** on the MPC) into **`MPC projects/Midi Learn`**, also only new or changed ones. The MPC's factory mappings are left alone. It also tells you which mapping the MPC has active, for example "Active MIDI Learn mapping on the MPC: LCXL3 MPC.xmm". So you have a copy of every mapping you made, next to the projects that use it.
+
 What you need:
 
 - **SSH switched on** on the MPC: on MPC OS 3.10 or later, Menu > Preferences > Enhancements, then the developer panel. Look up the MPC's IP address there or in your router.

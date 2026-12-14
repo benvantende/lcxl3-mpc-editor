@@ -69,7 +69,7 @@ On ChromeOS and Linux both directions of a port carry the same name (for example
 - On the controller, set each mode's **Output Port** to **All** or **DIN 1** (hold Shift, press Mode). This setting is stored on the controller, not in the mode data, so the editor cannot change it.
 - On the MPC, the controller arrives as "MIDI In A"; a DIN cable carries no device name.
 - To see what each control drives, load the project's `.xpj` file in the editor. The editor only reads the project.
-- To skip copying by hand: `sync-mpc-projects.sh` copies the MPC's projects to your computer over SSH (MPC OS 3.10 Enhancements), and the editor watches that folder and loads each new save by itself. Save on the MPC, and a few seconds later the controller has the project's values. See section 8.3 of the [user guide](docs/user-guide.md). On a Chromebook the script runs in the Linux terminal.
+- To skip copying by hand: `sync-mpc-projects.sh` copies the MPC's projects, and your own MIDI Learn files (`.xmm`), to your computer over SSH (MPC OS 3.10 Enhancements), and the editor watches that folder and loads each new save by itself. Save on the MPC, and a few seconds later the controller has the project's values. See section 8.3 of the [user guide](docs/user-guide.md). On a Chromebook the script runs in the Linux terminal.
 - Without SSH: copy the `.xpj` from the MPC in Controller mode over USB, or with a USB stick or SD card.
 - The MPC does not send changed values back out, so values changed on the MPC itself are not shown on the controller.
 

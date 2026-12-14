@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `sync-mpc-projects.sh` also copies your own MIDI Learn files (`.xmm`, from `MPC Documents/Midi Learn` on the MPC) into `MPC projects/Midi Learn`, only new or changed ones; the MPC's factory mappings are left alone. It also says which mapping the MPC has active (read from its settings, which are never copied).
+
 ## 1.2.0 — 2026-12-14
 
 - Hover texts, the gear panel and the update card have a rose left edge (was white, and gold on the update card): xl3mode's own colour among the owner's apps.
