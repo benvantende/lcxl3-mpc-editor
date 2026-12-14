@@ -143,6 +143,8 @@ To send all 15 modes at once, use **Send all**. The editor first checks each slo
   Nothing is sent to the controller until you send it.
 - **New empty set** (under the mode list): starts over with 15 empty modes. It asks first.
 
+In Chrome and Edge, saving and opening use a file dialog that starts in the folder you used last for mode files, for example **Google Drive > LCXL3** on a Chromebook. Pick that folder once, by saving there or by opening a file from it, and the editor goes back to it every time, also after closing it. You can change the file name in the dialog. Click **Cancel** to save nothing. In other browsers the file goes to your Downloads folder.
+
 The editor remembers your modes between visits, in this browser on this computer. It is a convenience, not a backup: clearing the browser's data removes it. Use **Save all modes** for anything you want to keep.
 
 ## 8. Use it with an Akai MPC

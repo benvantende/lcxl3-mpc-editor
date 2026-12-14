@@ -1024,7 +1024,8 @@ async function readProject(f,label){
     else { pushPending=n>0; say(base+(n?" The values are sent to the controller as soon as it is connected.":"")); }
   }catch(e){ say("Could not read that project: "+e.message+".",true); }
 }
-$("bOpen").onclick=()=>$("fSyx").click(); $("fSyx").onchange=e=>{ if(e.target.files.length) readFiles([...e.target.files]); e.target.value=""; };
+$("bOpen").onclick=async()=>{ try{ const fl=await openSyxFile(); if(fl&&fl.length) await readFiles(fl); }catch(e){ say("Could not open: "+((e&&e.message)||e)+".",true); } };
+$("fSyx").onchange=e=>{ if(e.target.files.length) readFiles([...e.target.files]); e.target.value=""; };
 /* MPC projects folder: remembered between sessions (Chrome's folder access, page only) */
 const FS=typeof showDirectoryPicker==="function";
 let projDir=null, latestSeen="";
@@ -1071,15 +1072,54 @@ $("bProj").onclick=pickProject; $("fProj").onchange=e=>{ if(e.target.files[0]) r
 document.addEventListener("dragover",e=>e.preventDefault());
 document.addEventListener("drop",e=>{ e.preventDefault(); const fl=[...e.dataTransfer.files]; const x=fl.find(f=>/\.xpj$/i.test(f.name)); const s=fl.filter(f=>/\.(syx|zip)$/i.test(f.name)); if(s.length) readFiles(s); if(x) readProject(x); });
 
+/*FILES-START*/
+// Saving and opening mode files (.syx, or a set as .zip). Where Chrome offers its file pickers, save and open
+// share the picker id "xl3mode-syx": the folder used last (for example Google Drive/LCXL3 on a Chromebook) is
+// where the next save or open starts, and the last file is kept (in memory and IndexedDB) as startIn.
+// Elsewhere (other browsers, pickers not allowed) a plain download and <input type="file">, as before.
+// Uses only window, document, say and idb, so the tests run it with stand-ins.
+const SYX_ID="xl3mode-syx";
+const SYX_TYPE={description:"SysEx Custom Mode",accept:{"application/octet-stream":[".syx"]}};
+const ZIP_TYPE={description:"Set of Custom Modes",accept:{"application/zip":[".zip"]}};
+let syxHandle=null;   // the mode file saved or opened last: the next picker starts in its folder
+function rememberSyx(h){ syxHandle=h; try{ Promise.resolve(idb("readwrite",s=>s.put(h,"syxHandle"))).catch(()=>{}); }catch(e){} }
+// A picker that starts at the remembered file; if that file is gone, once more without it.
+async function syxPicker(fn,opts){
+  if(!syxHandle) return fn.call(window,opts);
+  try{ return await fn.call(window,{...opts,startIn:syxHandle}); }
+  catch(e){ if(e&&e.name==="AbortError") throw e; syxHandle=null; return fn.call(window,opts); } }
+async function saveSyxFile(bytes,suggestedName){
+  if(typeof window.showSaveFilePicker==="function"){
+    let h=null;
+    try{ h=await syxPicker(window.showSaveFilePicker,{id:SYX_ID,suggestedName,types:[/\.zip$/i.test(suggestedName)?ZIP_TYPE:SYX_TYPE]}); }
+    catch(e){ if(e&&e.name==="AbortError") return null; }   // cancelled: nothing to say. Other errors: download below.
+    if(h){ const w=await h.createWritable();
+      try{ await w.write(bytes); await w.close(); }catch(e){ try{ await w.abort(); }catch(_){} throw e; }
+      rememberSyx(h); say("Saved "+h.name+"."); return h.name; } }
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([bytes],{type:"application/octet-stream"})); a.download=suggestedName;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  say("Saved "+suggestedName+"."); return suggestedName;
+}
+// The chosen files, [] when cancelled, or null when the file input was opened instead (its change handler reads them).
+async function openSyxFile(){
+  if(typeof window.showOpenFilePicker==="function"){
+    try{ const hs=await syxPicker(window.showOpenFilePicker,{id:SYX_ID,multiple:true,types:[{description:"Custom Modes (.syx or .zip)",accept:{...SYX_TYPE.accept,...ZIP_TYPE.accept}}]});
+      if(hs.length) rememberSyx(hs[0]); return Promise.all(hs.map(h=>h.getFile())); }
+    catch(e){ if(e&&e.name==="AbortError") return []; } }
+  document.getElementById("fSyx").click(); return null;
+}
+/*FILES-END*/
+idb("readonly",s=>s.get("syxHandle")).then(h=>{ if(h&&!syxHandle) syxHandle=h; }).catch(()=>{});
+// One mode as .syx, several as .zip. Returns the saved name, or null when cancelled.
 async function saveBytes(files,zipName){
   if(HOSTED){ const dl=await window.claude.use("downloads"); if(!dl) throw new Error("saving is not available in this view; use the local copy of the editor");
-    await dl.save({filename:zipName,data:new Blob([makeZip(files)])}); return zipName; }
-  const one=files.length===1&&!/backup/i.test(zipName), blob=new Blob([one?files[0].data:makeZip(files)],{type:"application/octet-stream"});
-  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=one?files[0].name:zipName; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); return a.download;
+    await dl.save({filename:zipName,data:new Blob([makeZip(files)])}); say("Saved "+zipName+"."); return zipName; }
+  const one=files.length===1&&!/backup/i.test(zipName);
+  return saveSyxFile(one?files[0].data:makeZip(files),one?files[0].name:zipName);
 }
 async function save(ps,zipName){
   const files=ps.map(p=>({name:fname(p),data:emitSyx(p)}));
-  try{ const nm=await saveBytes(files,zipName||files[0].name.replace(/\.syx$/i,"")+".zip"); for(const p of ps) p.dirty=false; renderPages(); say("Saved "+nm+"."); }
+  try{ const nm=await saveBytes(files,zipName||files[0].name.replace(/\.syx$/i,"")+".zip"); if(!nm) return; for(const p of ps) p.dirty=false; renderPages(); }
   catch(e){ say(e&&e.code==="declined"?"Save cancelled.":"Could not save: "+((e&&e.message)||e)+".",!(e&&e.code==="declined")); }
 }
 $("bSaveOne").onclick=()=>save([pg()]);

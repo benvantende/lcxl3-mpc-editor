@@ -29,7 +29,7 @@ Use it **online at [benvantende.github.io/xl3mode](https://benvantende.github.io
 - **Name OP-Z parameters.** A CC on channel 5–8 is shown as the OP-Z track and parameter it reaches (`OP-Z Bass (Ch 5) · Filter Cutoff`), unless a loaded MPC project assigns it.
 - **Start a session in sync.** Loading a project also sends the saved values of every encoder and button assignment to the controller (as soon as it is connected). Faders get a mark showing where to put them.
 - **Full screen:** one click gives the mode list, the controls and the side panel the whole screen.
-- **Save and open sets** as `.syx` files or as a timestamped `.zip` of all 15 modes. The session is kept in the browser between visits.
+- **Save and open sets** as `.syx` files or as a timestamped `.zip` of all 15 modes. In Chrome and Edge the file dialog starts in the folder you used last (such as Google Drive/LCXL3). The session is kept in the browser between visits.
 - **Mode 16 [Default]** is shown read-only, with the CCs listed in Novation's user guide (CC 13–52 on channel 16).
 
 ## Requirements
