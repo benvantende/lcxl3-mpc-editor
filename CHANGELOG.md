@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 — 2026-12-14
 
 - **Q-Links in the side panel.** The editor reads the MPC's global MIDI Learn map (`.xmm`): load it with **Load MPC project** or drag it in, or let **Load the latest MPC project** find it in the folder (the active mapping, else the one with the most assignments). A control learned as a Q-Link shows **Q-Link 1–16**; with a project loaded also its Q-Link mode and what the Q-Link drives in Project mode (banks 1 and 2), for example "Q-Link 1 · Screen mode (Project bank 1: Master Out · Volume — 78)". The map is kept with the session. Order: project MIDI Learn, then Q-Link, then OP-Z names.
 - Submix targets are marked, for example "Drums (Submix) · Send 1", as a track can have the same name. Inserts on returns now show their effect's name instead of "?".
