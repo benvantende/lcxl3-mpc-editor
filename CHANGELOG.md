@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Hover texts, the gear panel and the update card have a rose left edge (was white, and gold on the update card): xl3mode's own colour among the owner's apps.
 - **Save and open remember the folder.** In Chrome and Edge, **Save this mode**, **Save all modes** and **Open modes** use the browser's own file dialog, which starts in the folder you used last for mode files (for example `Google Drive/LCXL3` on a Chromebook), also after closing the editor. You can choose the name and folder when saving, and opening a file from a folder makes it the starting place for the next save. Cancelling the dialog saves nothing and shows no error. Where the dialog is not available (other browsers), saving downloads the file as before.
 - **OP-Z names:** a control that sends a CC on channel 5–8 shows the OP-Z track (5 Bass, 6 Lead, 7 Arp, 8 Chord) and parameter (CC 1–18, from Param 1 to Note Style) in the side panel, for example "OP-Z Bass (Ch 5) · Filter Cutoff". A loaded MPC project's assignment for the same channel and CC takes priority. Only a name: nothing is sent to the controller for it.
 - Icons come from the owner's shared Lucide set (the same file as in the owner's other apps), and the page carries its version in `<meta name="app-version">` too. The icons look the same as before.

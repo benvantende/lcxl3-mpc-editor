@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="2026-12-14 20:29">
+<meta name="app-version" content="2026-12-14 20:41">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>xl3mode · LCXL3 Mode Editor</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%233a3f46%22/%3E%3Cpath%20d%3D%22M15.6%2049.4%20A19%2019%200%200%201%2039.5%2017.6%22%20fill%3D%22none%22%20stroke%3D%22%23ffb000%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M36.5%209.5%20L51%2013.8%20L41.6%2025.2%20Z%22%20fill%3D%22%23ffb000%22%20stroke%3D%22%23ffb000%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22/%3E%3Ccircle%20cx%3D%2229%22%20cy%3D%2236%22%20r%3D%2212.5%22%20fill%3D%22%23d9dcdf%22/%3E%3Cpath%20d%3D%22M29%2036%20L36%2029%22%20stroke%3D%22%233a3f46%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E">
@@ -18,7 +18,7 @@
   /* Layout: page list left, controller surface centre, inspector right. One dark hardware world. */
   color-scheme: dark;
   --bg:#15171a; --panel:#1e2125; --surface:#26292e; --line:#383c43;
-  --ink:#e9eaec; --muted:#9a9fa8; --accent:#ffb000; --warn:#ff7a59; --ok:#6fd39a;
+  --ink:#e9eaec; --muted:#9a9fa8; --accent:#ffb000; --tip:#ff5c8a; --warn:#ff7a59; --ok:#6fd39a;
   --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
 }
@@ -40,7 +40,7 @@ header .ico{align-self:stretch;min-width:36px}
 #bConn.pulse{animation:pulse 2.4s ease-in-out infinite}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,176,0,0);border-color:var(--line)}50%{box-shadow:0 0 0 4px rgba(255,176,0,.22);border-color:var(--accent)}}
 @media (prefers-reduced-motion:reduce){#bConn.pulse{animation:none;border-color:var(--accent)}}
-.update-bar{position:fixed;right:16px;bottom:16px;z-index:50;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 14px;background:#2d3036;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.45);font-size:13px}
+.update-bar{position:fixed;right:16px;bottom:16px;z-index:50;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 14px;background:#2d3036;border:1px solid var(--line);border-left:3px solid var(--tip);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.45);font-size:13px}
 .update-bar[hidden]{display:none}
 #bLatest.follow{border-color:var(--ok);color:var(--ok)}
 #bLatest.fresh .ic{animation:spin .7s ease-out}
@@ -59,7 +59,7 @@ header h1{font-size:13px;font-weight:500;color:var(--muted);margin:0 0 0 2px;let
 .bar .t{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600;margin-right:4px}
 .bar select{background:#0d0e10;border:1px solid var(--line);border-radius:5px;padding:5px 6px;max-width:190px}
 /* The gear's panel: floats under the gear, nothing in the page moves */
-.pop{position:fixed;z-index:55;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:center;width:330px;padding:12px 14px 14px;background:#2d3036;border:1px solid var(--line);border-left:3px solid #fff;border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.5)}
+.pop{position:fixed;z-index:55;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:center;width:330px;padding:12px 14px 14px;background:#2d3036;border:1px solid var(--line);border-left:3px solid var(--tip);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.5)}
 .pop[hidden]{display:none}
 .pop h3{grid-column:1/-1;margin:4px 0 0;font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600}
 .pop h3:first-child{margin-top:0}
@@ -180,7 +180,7 @@ dialog p{margin:0 0 14px}
 dialog .btns{display:grid;gap:8px}
 .hid{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 /* Tooltips: one floating card for every hover text (title), in the style of the xd500 and 12card apps, with a white edge. */
-.tip{position:fixed;left:0;top:0;z-index:1000;max-width:min(272px,calc(100vw - 16px));background:#2d3036;color:var(--ink);border:1px solid var(--line);border-left:3px solid #fff;border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.5);padding:7px 12px;font:500 12px/1.45 var(--sans);text-align:left;white-space:nowrap;opacity:0;transform:translateY(-4px);pointer-events:none;transition:opacity .12s,transform .12s}
+.tip{position:fixed;left:0;top:0;z-index:1000;max-width:min(272px,calc(100vw - 16px));background:#2d3036;color:var(--ink);border:1px solid var(--line);border-left:3px solid var(--tip);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.5);padding:7px 12px;font:500 12px/1.45 var(--sans);text-align:left;white-space:nowrap;opacity:0;transform:translateY(-4px);pointer-events:none;transition:opacity .12s,transform .12s}
 .tip.wide{white-space:normal;width:272px}
 .tip.show{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.tip{transition:none}}
@@ -188,7 +188,7 @@ dialog .btns{display:grid;gap:8px}
 </head>
 <body>
 <header>
-  <div class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#3a3f46"/><path d="M15.6 49.4 A19 19 0 0 1 39.5 17.6" fill="none" stroke="#ffb000" stroke-width="5" stroke-linecap="round"/><path d="M36.5 9.5 L51 13.8 L41.6 25.2 Z" fill="#ffb000" stroke="#ffb000" stroke-width="2" stroke-linejoin="round"/><circle cx="29" cy="36" r="12.5" fill="#d9dcdf"/><path d="M29 36 L36 29" stroke="#3a3f46" stroke-width="4" stroke-linecap="round"/></svg><span class="wm" aria-label="xl3mode"><b>xl3</b>mode</span><h1>LCXL3 Mode Editor</h1><button class="info" type="button" title="LCXL3 Mode Editor, version 2026-12-14 20:29" aria-label="Version: version 2026-12-14 20:29" data-icon="info"></button></div>
+  <div class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#3a3f46"/><path d="M15.6 49.4 A19 19 0 0 1 39.5 17.6" fill="none" stroke="#ffb000" stroke-width="5" stroke-linecap="round"/><path d="M36.5 9.5 L51 13.8 L41.6 25.2 Z" fill="#ffb000" stroke="#ffb000" stroke-width="2" stroke-linejoin="round"/><circle cx="29" cy="36" r="12.5" fill="#d9dcdf"/><path d="M29 36 L36 29" stroke="#3a3f46" stroke-width="4" stroke-linecap="round"/></svg><span class="wm" aria-label="xl3mode"><b>xl3</b>mode</span><h1>LCXL3 Mode Editor</h1><button class="info" type="button" title="LCXL3 Mode Editor, version 2026-12-14 20:41" aria-label="Version: version 2026-12-14 20:41" data-icon="info"></button></div>
   <button id="bOpen" type="button">Open modes (.syx or .zip)</button>
   <button id="bProj" type="button" title="Shows what each control drives in the MPC project and its saved value. When the controller is connected, those values are also sent to it, so its screen and LEDs start where the project is. The project file itself is never changed.">Load MPC project (.xpj)</button>
   <button id="bLatest" class="ico" type="button" hidden aria-label="Load the latest MPC project" title="Load the latest MPC project: the newest project in your MPC projects folder, the folder the sync script copies the MPC’s projects into. The first time, it asks which folder that is. After that the editor watches the folder: a newer save loads by itself." data-icon="refresh"></button>
