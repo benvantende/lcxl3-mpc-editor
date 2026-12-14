@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Icons come from the owner's shared Lucide set (the same file as in the owner's other apps), and the page carries its version in `<meta name="app-version">` too. The icons look the same as before.
 - Talking to the controller now uses the same MIDI core as the owner's other MIDI apps (built into the page, so the single file still works offline and as a local file). Requests to the controller wait their turn one at a time. When an MPC project is loaded, its values go to the controller paced (at most 4 every 10 ms) instead of in one burst, and the editor waits until the last one is out before it switches modes back. If the controller is unplugged while values are being sent, the editor now says so instead of staying busy.
 - **Default settings** button next to Clear mode: copies the settings of Mode 16 [Default] into the selected mode on that mode's own channel (knobs CC 13–36, faders CC 5–12, buttons CC 37–52, Mode 16's LED colours; mode 11 gets channel 11), for example after clearing a mode.
 - **Sleep** button next to the gear: dims all the controller's lights (its global LED brightness). Touching any knob, fader or button wakes them at full brightness, as does clicking the button again. It also sleeps by itself after 5 minutes without activity (a switch in the gear panel, on by default).

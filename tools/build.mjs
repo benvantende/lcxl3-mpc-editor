@@ -44,6 +44,7 @@ const put = (marker, value) => { if (!html.includes(marker)) throw new Error("ma
 put("/*__PAGES__*/[]", JSON.stringify(pages));
 put("/*__TARGETS__*/{}", JSON.stringify(targets));
 put('/*__TARGETS_FROM__*/""', JSON.stringify(targetsFrom));
+put("__VERSION__", stamp.slice("version ".length)); // <meta name="app-version">: the bare date and time
 put("__BUILD__", stamp);
 fs.writeFileSync(out, html);
 console.log(`${path.relative(process.cwd(), out)}: ${stamp}, ${pages.length} example modes, ${Object.keys(targets).length} project targets`);
