@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="2026-12-14 21:13">
+<meta name="app-version" content="2026-12-14 21:25">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>xl3mode · LCXL3 Mode Editor</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%233a3f46%22/%3E%3Cpath%20d%3D%22M15.6%2049.4%20A19%2019%200%200%201%2039.5%2017.6%22%20fill%3D%22none%22%20stroke%3D%22%23ffb000%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M36.5%209.5%20L51%2013.8%20L41.6%2025.2%20Z%22%20fill%3D%22%23ffb000%22%20stroke%3D%22%23ffb000%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22/%3E%3Ccircle%20cx%3D%2229%22%20cy%3D%2236%22%20r%3D%2212.5%22%20fill%3D%22%23d9dcdf%22/%3E%3Cpath%20d%3D%22M29%2036%20L36%2029%22%20stroke%3D%22%233a3f46%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E">
@@ -188,7 +188,7 @@ dialog .btns{display:grid;gap:8px}
 </head>
 <body>
 <header>
-  <div class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#3a3f46"/><path d="M15.6 49.4 A19 19 0 0 1 39.5 17.6" fill="none" stroke="#ffb000" stroke-width="5" stroke-linecap="round"/><path d="M36.5 9.5 L51 13.8 L41.6 25.2 Z" fill="#ffb000" stroke="#ffb000" stroke-width="2" stroke-linejoin="round"/><circle cx="29" cy="36" r="12.5" fill="#d9dcdf"/><path d="M29 36 L36 29" stroke="#3a3f46" stroke-width="4" stroke-linecap="round"/></svg><span class="wm" aria-label="xl3mode"><b>xl3</b>mode</span><h1>LCXL3 Mode Editor</h1><button class="info" type="button" title="LCXL3 Mode Editor, version 2026-12-14 21:13" aria-label="Version: version 2026-12-14 21:13" data-icon="info"></button></div>
+  <div class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#3a3f46"/><path d="M15.6 49.4 A19 19 0 0 1 39.5 17.6" fill="none" stroke="#ffb000" stroke-width="5" stroke-linecap="round"/><path d="M36.5 9.5 L51 13.8 L41.6 25.2 Z" fill="#ffb000" stroke="#ffb000" stroke-width="2" stroke-linejoin="round"/><circle cx="29" cy="36" r="12.5" fill="#d9dcdf"/><path d="M29 36 L36 29" stroke="#3a3f46" stroke-width="4" stroke-linecap="round"/></svg><span class="wm" aria-label="xl3mode"><b>xl3</b>mode</span><h1>LCXL3 Mode Editor</h1><button class="info" type="button" title="LCXL3 Mode Editor, version 2026-12-14 21:25" aria-label="Version: version 2026-12-14 21:25" data-icon="info"></button></div>
   <button id="bOpen" type="button">Open modes (.syx or .zip)</button>
   <button id="bProj" type="button" title="Shows what each control drives in the MPC project and its saved value. When the controller is connected, those values are also sent to it, so its screen and LEDs start where the project is. The project file itself is never changed.
 Also takes a MIDI Learn map (.xmm) from the MPC's Midi Learn folder: then the side panel names the Q-Link a control moves.">Load MPC project (.xpj)</button>
@@ -812,11 +812,22 @@ const OPZ_TRACKS={5:"Bass",6:"Lead",7:"Arp",8:"Chord"};
 const OPZ_PARAMS={1:"Param 1",2:"Param 2",3:"Filter Cutoff",4:"Filter Resonance",5:"Envelope Attack",6:"Envelope Decay",7:"Envelope Sustain",8:"Envelope Release",
   9:"LFO Depth",10:"LFO Rate",11:"LFO Destination",12:"LFO Shape",13:"FX 1 Send",14:"FX 2 Send",15:"Pan",16:"Level",17:"Portamento",18:"Note Style"};
 function opzLabel(ch,cc){ const t=OPZ_TRACKS[ch], p=OPZ_PARAMS[cc]; return t&&p?"OP-Z "+t+" (Ch "+ch+") · "+p:null; }
+// Built-in Korg Minilogue XD map on MIDI channel 9: its fixed CCs, named as in Korg's MIDI implementation
+// (minilogue xd MIDI Implementation, 1-1 Channel Messages). A label only, like the OP-Z map.
+const XD_CH=9, MINILOGUE_XD={5:"Portamento Time",16:"Amp EG Attack",17:"Amp EG Decay",18:"Amp EG Sustain",19:"Amp EG Release",
+  20:"EG Attack",21:"EG Decay",22:"EG Int",23:"EG Target",24:"LFO Rate",26:"LFO Int",27:"Voice Mode Depth",28:"Mod FX Time",29:"Mod FX Depth",
+  33:"Multi Level",34:"VCO 1 Pitch",35:"VCO 2 Pitch",36:"VCO 1 Shape",37:"VCO 2 Shape",39:"VCO 1 Level",40:"VCO 2 Level",41:"Cross Mod Depth",
+  43:"Cutoff",44:"Resonance",48:"VCO 1 Octave",49:"VCO 2 Octave",50:"VCO 1 Wave",51:"VCO 2 Wave",53:"Multi Type",54:"Multi Shape",
+  56:"LFO Target",57:"LFO Wave",58:"LFO Mode",80:"Sync",81:"Ring",83:"Cutoff Keytrack",84:"Cutoff Drive",88:"Mod FX Type",
+  89:"Delay Sub Type",90:"Reverb Sub Type",92:"Mod FX On/Off",93:"Delay On/Off",94:"Reverb On/Off",96:"Mod FX Sub Type",
+  103:"Multi Sub Type",104:"Multi Shift Shape",105:"Delay Time",106:"Delay Depth",107:"Delay Dry/Wet",108:"Reverb Time",109:"Reverb Depth",110:"Reverb Dry/Wet"};
+function xdLabel(ch,cc){ const p=ch===XD_CH&&MINILOGUE_XD[cc]; return p?"Minilogue XD (Ch 9) · "+p:null; }
 // What a CC on channel ch drives: the MPC project's own MIDI Learn first, then a Q-Link from the global MIDI Learn
-// map (.xmm; qinfo: the project's Q-Links, if one is loaded), then the OP-Z map; else null.
+// map (.xmm; qinfo: the project's Q-Links, if one is loaded), then the OP-Z map (ch 5-8), then the Minilogue XD map (ch 9).
 function ccTarget(targets,ch,cc,xmm,qinfo){ const k=ch+":"+cc, tg=targets&&targets[k]; if(tg&&tg.length) return {from:"mpc",list:tg};
   const n=xmm&&xmm[k]; if(n) return {from:"qlink",n,s:qlinkText(n,qinfo)};
-  const s=opzLabel(ch,cc); return s?{from:"opz",s}:null; }
+  const s=opzLabel(ch,cc); if(s) return {from:"opz",s};
+  const x=xdLabel(ch,cc); return x?{from:"xd",s:x}:null; }
 /*CORE-END*/
 
 const SAMPLE=[];
@@ -1035,7 +1046,7 @@ function renderInsp(){
     if(k==="btn"){ swatches(a,ts,1,"LED colour when off (left half of the strip)",true); swatches(a,ts,2,"LED colour when on (right half)",true); }
   }
   if(one&&v.type===2){ const f=document.createElement("div"); f.className="f"; const kk=document.createElement("span"); kk.className="k"; f.appendChild(kk);
-    const tc=ccTarget(TARGETS,v.glob?1:v.ch,v.num,XMM,QINFO); kk.textContent=tc&&tc.from==="opz"?"OP-Z (built-in map)":tc&&tc.from==="qlink"?"MPC Q-Link (MIDI Learn map"+(xmmFrom?" “"+xmmFrom+"”":"")+")":"In the MPC project";
+    const tc=ccTarget(TARGETS,v.glob?1:v.ch,v.num,XMM,QINFO); kk.textContent=tc&&tc.from==="opz"?"OP-Z (built-in map)":tc&&tc.from==="xd"?"Minilogue XD (built-in map)":tc&&tc.from==="qlink"?"MPC Q-Link (MIDI Learn map"+(xmmFrom?" “"+xmmFrom+"”":"")+")":"In the MPC project";
     if(tc&&tc.from==="mpc"){ const ul=document.createElement("ul"); ul.className="tg"; for(const o of tc.list){ const li=document.createElement("li"); li.textContent=o.s+" — "+Math.round(o.v*127)+" · "+unit(o); ul.appendChild(li);} f.appendChild(ul); }
     else if(tc){ const d=document.createElement("div"); d.textContent=tc.s; f.appendChild(d);
       if(targetsFrom&&tc.from==="opz"){ const q=document.createElement("div"); q.className="note"; q.textContent="Not assigned in "+targetsFrom+"."; f.appendChild(q); } }
