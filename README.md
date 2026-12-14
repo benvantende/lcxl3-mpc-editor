@@ -26,6 +26,7 @@ Use it **online at [benvantende.github.io/xl3mode](https://benvantende.github.io
 - **Undo a send.** Before each send, the editor copies what was in the slots it overwrites. **Undo send** puts it back, also after a reload.
 - **Follow the controller's mode.** Selecting a mode in the editor switches the controller to it, and switching on the controller selects it in the editor.
 - **Show what the MPC does with each control.** Load an MPC project (`.xpj`) and the editor shows, per control, which MIDI Learn assignment it drives, with the value saved in the project (volume in dB, pan as left/right).
+- **Name OP-Z parameters.** A CC on channel 5–8 is shown as the OP-Z track and parameter it reaches (`OP-Z Bass (Ch 5) · Filter Cutoff`), unless a loaded MPC project assigns it.
 - **Start a session in sync.** Loading a project also sends the saved values of every encoder and button assignment to the controller (as soon as it is connected). Faders get a mark showing where to put them.
 - **Full screen:** one click gives the mode list, the controls and the side panel the whole screen.
 - **Save and open sets** as `.syx` files or as a timestamped `.zip` of all 15 modes. The session is kept in the browser between visits.

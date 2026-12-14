@@ -752,6 +752,15 @@ function projectTargets(data){
   }
   return map;
 }
+// Built-in OP-Z map: the OP-Z's fixed CCs for its synth tracks on MIDI channels 5-8 (as in the owner's OP-Z modes).
+// Only a label for the inspector: it has no values, so nothing is sent to the controller from it.
+const OPZ_TRACKS={5:"Bass",6:"Lead",7:"Arp",8:"Chord"};
+const OPZ_PARAMS={1:"Param 1",2:"Param 2",3:"Filter Cutoff",4:"Filter Resonance",5:"Envelope Attack",6:"Envelope Decay",7:"Envelope Sustain",8:"Envelope Release",
+  9:"LFO Depth",10:"LFO Rate",11:"LFO Destination",12:"LFO Shape",13:"FX 1 Send",14:"FX 2 Send",15:"Pan",16:"Level",17:"Portamento",18:"Note Style"};
+function opzLabel(ch,cc){ const t=OPZ_TRACKS[ch], p=OPZ_PARAMS[cc]; return t&&p?"OP-Z "+t+" (Ch "+ch+") · "+p:null; }
+// What a CC on channel ch drives: the MPC project's targets first, else the OP-Z map, else null.
+function ccTarget(targets,ch,cc){ const tg=targets&&targets[ch+":"+cc]; if(tg&&tg.length) return {from:"mpc",list:tg};
+  const s=opzLabel(ch,cc); return s?{from:"opz",s}:null; }
 /*CORE-END*/
 
 const SAMPLE=/*__PAGES__*/[];
@@ -968,9 +977,11 @@ function renderInsp(){
     if(k==="enc") swatches(a,ts,1,"LED colour",false);
     if(k==="btn"){ swatches(a,ts,1,"LED colour when off (left half of the strip)",true); swatches(a,ts,2,"LED colour when on (right half)",true); }
   }
-  if(one&&v.type===2){ const f=document.createElement("div"); f.className="f"; const kk=document.createElement("span"); kk.className="k"; kk.textContent="In the MPC project"; f.appendChild(kk);
-    const tg=TARGETS[(v.glob?1:v.ch)+":"+v.num];
-    if(tg&&tg.length){ const ul=document.createElement("ul"); ul.className="tg"; for(const o of tg){ const li=document.createElement("li"); li.textContent=o.s+" — "+Math.round(o.v*127)+" · "+unit(o); ul.appendChild(li);} f.appendChild(ul); }
+  if(one&&v.type===2){ const f=document.createElement("div"); f.className="f"; const kk=document.createElement("span"); kk.className="k"; f.appendChild(kk);
+    const tc=ccTarget(TARGETS,v.glob?1:v.ch,v.num); kk.textContent=tc&&tc.from==="opz"?"OP-Z (built-in map)":"In the MPC project";
+    if(tc&&tc.from==="mpc"){ const ul=document.createElement("ul"); ul.className="tg"; for(const o of tc.list){ const li=document.createElement("li"); li.textContent=o.s+" — "+Math.round(o.v*127)+" · "+unit(o); ul.appendChild(li);} f.appendChild(ul); }
+    else if(tc){ const d=document.createElement("div"); d.textContent=tc.s; f.appendChild(d);
+      if(targetsFrom){ const q=document.createElement("div"); q.className="note"; q.textContent="Not assigned in "+targetsFrom+"."; f.appendChild(q); } }
     else { const d=document.createElement("div"); d.textContent=!targetsFrom?"No MPC project is loaded.":"Nothing is assigned to CC "+v.num+" on channel "+(v.glob?"1 (assumed for Global)":v.ch)+"."; f.appendChild(d); }
     a.appendChild(f); }
   if(one){ const r=document.createElement("div"); r.className="f"; r.innerHTML='<span class="k">Raw record</span><span class="raw"></span>'; r.querySelector(".raw").textContent=[0x40+t.p.length,t.id,...t.p].map(x=>x.toString(16).padStart(2,"0")).join(" "); a.appendChild(r); }
