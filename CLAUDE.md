@@ -13,6 +13,7 @@ A single-file, dependency-free browser editor (`xl3mode.html`) for Novation Laun
 - Build: `node tools/build.mjs`. Every build stamps the version (`version YYYY-MM-DD HH:MM`) into the tooltip of the info icon next to the title; the owner uses it to check which copy they have.
 - Test: `node --test` (Node 18+, no packages). Commit `src/editor.html` and the rebuilt `xl3mode.html` together.
 - The code between `/*CORE-START*/` and `/*CORE-END*/` must stay free of the page (`document`, `window`), so the tests and the build can run it under Node.
+- MIDI: `<script id="midi-core">` is the owner's shared `midi-core.js` (`MidiCore`, `createPacer`, …), copied in by `sync-midi.sh` in the owner's Claude folder: never edit it here. The LCXL3 port choice and slot traffic sit between `/*MIDI-START*/` and `/*MIDI-END*/`, also free of the page; `tests/midi.test.mjs` runs them against a virtual controller.
 - No frameworks, no npm packages, no external scripts. The only external resource is the Google Fonts stylesheet, with system fonts as fallback (also offline). The web app adds `manifest.webmanifest`, `icons/` and `sw.js` next to the page; a local file works without them.
 - Check the layout at 1200 px wide with a scrollbar (about 1185 px of page): the controller area must not scroll sideways. Three columns need at least 1122 px; below 1120 px the mode list moves above.
 

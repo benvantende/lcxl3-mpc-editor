@@ -220,6 +220,295 @@ dialog .btns{display:grid;gap:8px}
   <aside id="insp" aria-label="Selected control"></aside>
 </main>
 <dialog id="dlg" aria-labelledby="dlgH"><h2 id="dlgH"></h2><p id="dlgT"></p><div class="btns" id="dlgB"></div></dialog>
+<script id="midi-core">
+// Built in by ./sync-midi.sh from _templates/common/app/midi-core.js: never edit this block, the next sync overwrites it.
+const { MidiCore, createPacer, norm7, norm14, createPickup, createMockTransport } = (() => {
+// midi-core.js: the shared Web MIDI plumbing for every MIDI app (no dependencies, works offline).
+// One master: _templates/common/app/midi-core.js. Copied into the apps by ./sync-midi.sh:
+// never edit an app's own copy, the next sync overwrites it.
+//
+//   MidiCore            connect, find ports, listen, ask (one SysEx request at a time per output), trace
+//   createPacer         paced sending of dense CC / OLED updates, with coalescing by key
+//   createPickup        soft takeover (0..1) for faders and knobs without motors
+//   createMockTransport a virtual Web MIDI for tests in Node and Playwright, no hardware needed
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const hex = (bytes) => [...bytes].map((b) => b.toString(16).padStart(2, '0')).join(' ');
+
+/** Does a port name pass a test? `test` is a string (part of the name, any case), RegExp, function or a list of those. */
+function nameMatches(name, test) {
+  if (Array.isArray(test)) return test.some((t) => nameMatches(name, t));
+  if (test instanceof RegExp) return test.test(name);
+  if (typeof test === 'function') return !!test(name);
+  return String(name).toLowerCase().includes(String(test).toLowerCase());
+}
+
+class MidiCore {
+  constructor({ transport = null, traceSize = 400 } = {}) {
+    this.transport = transport; // anything with requestMIDIAccess(); null = the browser's navigator
+    this.access = null;
+    this.trace = [];            // recent SysEx traffic: { t, dir, port, len, head }
+    this.traceSize = traceSize;
+    this.listeners = new Map(); // input → its midimessage listener
+    this.waiters = new Set();   // ask() calls waiting for a reply
+    this.queues = new Map();    // output → the end of its ask() queue
+    this.epoch = 0;             // goes up on disconnect: queued asks from before then are dropped
+    this.onstatechange = () => {};
+  }
+
+  get inputs() { return this.access ? [...this.access.inputs.values()] : []; }
+  get outputs() { return this.access ? [...this.access.outputs.values()] : []; }
+
+  /** Ask for MIDI access. Throws a message for the user when that isn't possible. */
+  async connect({ sysex = true, transport = this.transport } = {}) {
+    if (!transport) {
+      if (globalThis.isSecureContext === false) throw new Error('Web MIDI only works on localhost or https.');
+      if (!globalThis.navigator?.requestMIDIAccess) {
+        throw new Error('This browser has no Web MIDI. Use Chrome or Chromium (Firefox needs its MIDI permission).');
+      }
+      transport = globalThis.navigator;
+    }
+    try {
+      this.access = await transport.requestMIDIAccess({ sysex });
+    } catch (err) {
+      throw new Error(`MIDI access was refused. Allow "MIDI devices"${sysex ? ' with SysEx' : ''} for this site and try again.`);
+    }
+    this.access.onstatechange = (e) => this.onstatechange(e);
+    return this.access;
+  }
+
+  /** Stop listening everywhere; every ask() that is waiting or queued fails with "Disconnected". */
+  disconnect() {
+    for (const input of [...this.listeners.keys()]) this.unlisten(input);
+    this.epoch++;
+    for (const w of this.waiters) { clearTimeout(w.timer); w.reject(new Error('Disconnected')); }
+    this.waiters.clear();
+    this.queues.clear();
+    if (this.access) this.access.onstatechange = null;
+    this.access = null;
+  }
+
+  /** Ports whose name matches `include` and not `exclude`, e.g. { include: 'LCXL3', exclude: /DAW/ }. */
+  findPorts({ include = null, exclude = null } = {}) {
+    const ok = (p) => (include == null || nameMatches(p.name || '', include)) && (exclude == null || !nameMatches(p.name || '', exclude));
+    return { inputs: this.inputs.filter(ok), outputs: this.outputs.filter(ok) };
+  }
+
+  /**
+   * Receive messages from `input`. The handler gets (data, input) for everything except replies an ask()
+   * was waiting for. ask() only hears inputs that are listened to: listen(input) without a handler is fine.
+   */
+  listen(input, handler = null) {
+    this.unlisten(input);
+    const fn = (e) => this.receive(e.data, input, handler);
+    this.listeners.set(input, fn);
+    if (input.addEventListener) input.addEventListener('midimessage', fn); else input.onmidimessage = fn;
+  }
+
+  unlisten(input) {
+    const fn = this.listeners.get(input);
+    if (!fn) return;
+    this.listeners.delete(input);
+    if (input.removeEventListener) input.removeEventListener('midimessage', fn); else input.onmidimessage = null;
+  }
+
+  receive(data, input, handler) {
+    if (data[0] < 0xf8) {          // clock, start, stop, active sensing: never in the trace, never a reply
+      this.note('in', data, input);
+      for (const w of this.waiters) {
+        const value = w.match(data, input); // a reply the caller accepts wins, even if it is an error status
+        if (value) { this.settle(w); w.resolve(value); return; }
+        const err = w.isError && w.isError(data, input);
+        if (err) { this.settle(w); const e = new Error(typeof err === 'string' ? err : 'The device replied with an error'); e.final = true; w.reject(e); return; }
+      }
+    }
+    if (handler) handler(data, input);
+  }
+
+  settle(w) { this.waiters.delete(w); clearTimeout(w.timer); }
+
+  /** Send bytes now (SysEx goes in the trace). */
+  send(output, bytes, timestamp) {
+    this.note('out', bytes, output);
+    output.send(bytes, timestamp);
+  }
+
+  /**
+   * Send `msg` and wait for the first message for which `match(data, input)` returns something truthy (that value is
+   * returned). Asks to the same output wait their turn, strictly first come, first served.
+   * isError(data, input): truthy (a string = the message) ends the ask at once, without retrying (checked after match).
+   * label: the device's name in the timeout message (default: the output's name).
+   * A timeout is retried `retries` times, `retryDelay` ms apart.
+   */
+  ask(output, msg, match, { timeout = 2000, retries = 0, retryDelay = 100, isError = null, label = null } = {}) {
+    const epoch = this.epoch;
+    const run = async () => {
+      for (let attempt = 0; ; attempt++) {
+        if (epoch !== this.epoch) throw new Error('Disconnected');
+        try {
+          return await this.request(output, msg, match, timeout, isError, label);
+        } catch (err) {
+          if (err.final || err.message === 'Disconnected' || attempt >= retries) throw err;
+          await sleep(retryDelay);
+        }
+      }
+    };
+    const result = (this.queues.get(output) || Promise.resolve()).then(run);
+    const tail = result.catch(() => {});
+    this.queues.set(output, tail);
+    tail.then(() => { if (this.queues.get(output) === tail) this.queues.delete(output); });
+    return result;
+  }
+
+  request(output, msg, match, timeout, isError, label) {
+    return new Promise((resolve, reject) => {
+      const w = { match, isError, resolve, reject };
+      w.timer = setTimeout(() => { this.waiters.delete(w); reject(new Error(`No reply from ${label || output.name || 'the device'} (timeout)`)); }, timeout);
+      this.waiters.add(w);
+      try { this.send(output, msg); } catch (err) { this.settle(w); err.final = true; reject(err); }
+    });
+  }
+
+  /** Remember a SysEx message in the trace (the oldest goes when it is full). */
+  note(dir, data, port) {
+    if (data[0] !== 0xf0) return;
+    this.trace.push({ t: Date.now(), dir, port: port?.name || '?', len: data.length, head: hex([...data].slice(0, 14)) });
+    if (this.trace.length > this.traceSize) this.trace.splice(0, this.trace.length - this.traceSize);
+  }
+
+  /** The trace since time `since` (ms) as text lines, for a "copy diagnostics" button. */
+  traceText(since = 0) {
+    return this.trace.filter((e) => e.t >= since).map((e) => {
+      const d = new Date(e.t);
+      const time = `${d.toTimeString().slice(0, 8)}.${String(d.getMilliseconds()).padStart(3, '0')}`;
+      return `${time} ${e.dir === 'out' ? '→' : '←'} ${String(e.len).padStart(4)} bytes  ${e.head}${e.len > 14 ? ' …' : ''}  [${e.port}]`;
+    }).join('\n');
+  }
+}
+
+/**
+ * Paced sending: at most `maxPerTick` messages every `intervalMs`, so dense pushes don't overflow USB MIDI.
+ * send(bytes, key): with a key, a newer message replaces the waiting one with the same key (in its place in the line).
+ * Give `core` to send through MidiCore (SysEx then shows in the trace).
+ */
+function createPacer(output, { intervalMs = 10, maxPerTick = 8, core = null } = {}) {
+  const queue = [];
+  const keyed = new Map();
+  let timer = null, last = -Infinity, waiting = [];
+  const out = (bytes) => (core ? core.send(output, bytes) : output.send(bytes));
+
+  function tick() {
+    timer = null;
+    last = Date.now();
+    for (let n = 0; n < maxPerTick && queue.length; n++) {
+      const item = queue.shift();
+      if (item.key != null) keyed.delete(item.key);
+      out(item.bytes);
+    }
+    if (queue.length) schedule();
+    else { const w = waiting; waiting = []; w.forEach((r) => r()); }
+  }
+  function schedule() {
+    if (!timer) timer = setTimeout(tick, Math.max(0, last + intervalMs - Date.now()));
+  }
+  function send(bytes, key = null) {
+    if (key != null && keyed.has(key)) { keyed.get(key).bytes = bytes; return; }
+    const item = { bytes, key };
+    queue.push(item);
+    if (key != null) keyed.set(key, item);
+    schedule();
+  }
+  return {
+    send,
+    /** list of byte arrays, or of { bytes, key } */
+    sendMany(list) { for (const m of list) (m && m.bytes) ? send(m.bytes, m.key) : send(m); },
+    /** Drop everything that hasn't been sent yet. */
+    clear() { queue.length = 0; keyed.clear(); clearTimeout(timer); timer = null; const w = waiting; waiting = []; w.forEach((r) => r()); },
+    /** Resolves when the line is empty. */
+    drained() { return queue.length ? new Promise((r) => waiting.push(r)) : Promise.resolve(); },
+    get pending() { return queue.length; },
+  };
+}
+
+/** 7-bit CC value → 0..1, and a 14-bit value (MCU Pitch Bend: lsb, msb) → 0..1. */
+const norm7 = (v) => v / 127;
+const norm14 = (lsb, msb) => ((msb << 7) | lsb) / 16383;
+
+/**
+ * Soft takeover for a fader or knob without a motor, everything in 0..1.
+ * setTarget(v): the parameter's current value (also after a bank switch: the control lets go until it picks up again).
+ * update(pos): the control moved. It engages when it comes within `tolerance` of the target or moves across it.
+ * Returns { engaged, value (the parameter value to use), target, position, direction (+1 move up, -1 down, 0 engaged) }.
+ */
+function createPickup({ tolerance = 0.02 } = {}) {
+  let target = null, engaged = false, prev = null;
+  return {
+    setTarget(v) { target = v; engaged = false; prev = null; },
+    update(pos) {
+      if (!engaged) {
+        if (target == null || Math.abs(pos - target) <= tolerance) engaged = true;
+        else if (prev != null && (prev - target) * (pos - target) < 0) engaged = true; // jumped across it
+      }
+      prev = pos;
+      if (engaged) target = pos;
+      return { engaged, value: target, target, position: pos, direction: engaged ? 0 : (pos < target ? 1 : -1) };
+    },
+    reset() { target = null; engaged = false; prev = null; },
+    get engaged() { return engaged; },
+    get target() { return target; },
+  };
+}
+
+/**
+ * A virtual Web MIDI for tests. ports: [{ id, name, type: 'input' | 'output' }].
+ * onSend(portId, bytes, mock) is called for every message an output sends (answer it with mock.inject).
+ * inject(portId, bytes): a message arrives on an input. sent: [{ port, data, t }]. unplug(portId): the port goes away.
+ */
+function createMockTransport({ ports = [], onSend = null } = {}) {
+  const inputs = new Map(), outputs = new Map();
+  let access = null;
+  const mock = { sent: [], inputs, outputs };
+
+  for (const p of ports) {
+    const port = { id: p.id, name: p.name || p.id, type: p.type, state: 'connected', manufacturer: p.manufacturer || '' };
+    if (p.type === 'input') {
+      const fns = new Set();
+      Object.assign(port, {
+        onmidimessage: null,
+        addEventListener: (type, fn) => { if (type === 'midimessage') fns.add(fn); },
+        removeEventListener: (type, fn) => { fns.delete(fn); },
+        dispatch(e) { if (port.onmidimessage) port.onmidimessage(e); for (const fn of [...fns]) fn(e); },
+      });
+      inputs.set(p.id, port);
+    } else {
+      port.send = (bytes) => {
+        if (port.state !== 'connected') throw new Error(`${port.name} is not connected`);
+        const data = Uint8Array.from(bytes);
+        mock.sent.push({ port: p.id, data, t: Date.now() });
+        if (onSend) onSend(p.id, data, mock);
+      };
+      outputs.set(p.id, port);
+    }
+  }
+
+  mock.requestMIDIAccess = async () => (access = { inputs, outputs, sysexEnabled: true, onstatechange: null });
+  mock.inject = (portId, bytes) => {
+    const port = inputs.get(portId);
+    if (!port) throw new Error(`No mock input ${portId}`);
+    port.dispatch({ data: Uint8Array.from(bytes), timeStamp: Date.now(), target: port });
+  };
+  mock.unplug = (portId) => {
+    const port = inputs.get(portId) || outputs.get(portId);
+    if (!port) return;
+    port.state = 'disconnected';
+    (port.type === 'input' ? inputs : outputs).delete(portId);
+    if (access && access.onstatechange) access.onstatechange({ port });
+  };
+  return mock;
+}
+return { MidiCore, createPacer, norm7, norm14, createPickup, createMockTransport };
+})();
+</script>
 <script>
 /*CORE-START*/
 const PRE=[0x00,0x20,0x29,0x02,0x15,0x05,0x00];
@@ -442,7 +731,6 @@ function caption(t){ const v=view(t); if(!v.type) return "off"; const z=n=>Strin
   return (v.type===2?"CC"+z(v.num):v.type===1?"NT"+z(v.num):v.type===3?"PC":TYPES[v.type]||"type "+v.type)+ch; }
 
 const live={};
-function ccKey(v){ return v.type===2?(v.glob?1:v.ch)+":"+v.num:null; }
 function targetOf(v){ const k=ccKey(v), tg=k&&TARGETS[k]; return tg&&tg.length?Math.round(tg[0].v*127):null; }
 function unit(o){ if(o.u==="vol") return o.v<=0?"−∞ dB":(40*Math.log10(o.v)+6).toFixed(1).replace("-","−")+" dB (estimated scale)";
   if(o.u==="pan"){ const d=Math.round((o.v-0.5)*100); return d===0?"centre":Math.abs(d)+(d<0?" left":" right"); }
@@ -636,7 +924,7 @@ async function readProject(f,label){
     const txt=await new Response(f.stream().pipeThrough(new DecompressionStream("gzip"))).text();
     const j=JSON.parse(txt.slice(txt.indexOf("{"))); TARGETS=projectTargets(j.data||j); targetsFrom=f.name; for(const k in live) delete live[k]; render(); queueSession();
     const n=Object.keys(TARGETS).length, base="Loaded "+n+" assigned CC"+(n===1?"":"s")+" from "+label+".";
-    if(dev.inp&&dev.out&&!busy){ pushPending=false; await guard(async()=>say(base+" "+pushValues())); }
+    if(dev.inp&&dev.out&&!busy){ pushPending=false; await guard(async()=>say(base+" "+await pushValues())); }
     else { pushPending=n>0; say(base+(n?" The values are sent to the controller as soon as it is connected.":"")); }
   }catch(e){ say("Could not read that project: "+e.message+".",true); }
 }
@@ -702,55 +990,92 @@ $("bSaveOne").onclick=()=>save([pg()]);
 $("bSaveAll").onclick=()=>save(pages.slice(),"LCXL3 modes "+stamp()+".zip");
 
 /* ---- controller over Web MIDI ---- */
-const dev={acc:null,inp:null,out:null,daw:null,dawIn:null,poll:0,active:0,waiters:[]};
+/*MIDI-START*/
+// The controller's ports and slot traffic over the shared MidiCore (<script id="midi-core">), without the page:
+// everything between MIDI-START and MIDI-END is tested in test/midi.mjs.
+const LCXL=/lcxl3|launch control xl/i;
+const isMain=n=>LCXL.test(n)&&!/daw|in2|out2|din/i.test(n); // the MIDI port: modes are read and written here
+const isDaw=n=>LCXL.test(n)&&/daw|out2/i.test(n);           // the DAW port: mode switching (0xB6 30) and its poll
+const starts=(d,a)=>a.every((x,i)=>d[i]===x);
+const modeVal=s=>s<=4?5+s:13+s;                             // slot 1-16 → the value for 0xB6 30
+const slotOf=v=>v>=6&&v<=9?v-5:v>=18&&v<=29?v-13:0;        // and back; 0 = not a custom mode
+// The DAW port's input, where the controller reports its mode: same name, "In" for "Out", or any LCXL3 DAW / in2 port.
+function dawInput(inputs,dw,inp){ if(!dw) return null;
+  const i=inputs.find(x=>x.name===dw.name)||inputs.find(x=>x.name===dw.name.replace(/out/i,"In"))||inputs.find(x=>LCXL.test(x.name)&&/daw|in2/i.test(x.name))||null;
+  return i===inp?null:i; }
+// A reply on the main input that starts with these bytes (the reply itself is what ask() returns).
+const fromCtl=(inp,head)=>(d,i)=>i===inp&&starts(d,head)&&new Uint8Array(d);
+async function readMode(midi,inp,out,slot){
+  const parts=[];
+  for(const page of [0,3]) parts.push(await midi.ask(out,[0xF0,...PRE,0x40,page,slot-1,0xF7],fromCtl(inp,[0xF0,...PRE,0x10,page]),{timeout:1500,label:"the controller"}));
+  const p=parseSyx(concat(parts)); p.orig=emitSyx(p); p.dirty=false; p.src="slot "+slot; return p;
+}
+async function writeFrames(midi,inp,out,slot,p){
+  for(const f of emitFrames(p,slot-1)) await midi.ask(out,f,fromCtl(inp,[0xF0,...PRE,0x15,f[9]]),{timeout:3000,label:"the controller"});
+}
+function ccKey(v){ return v.type===2?(v.glob?1:v.ch)+":"+v.num:null; }
+// The CC values the first 15 modes want (targetOf: a control's value from the MPC project, or null).
+// One message per channel:CC; CCs that only faders use are counted in onFad (faders have no motors).
+function ccMessages(modes,targetOf){
+  const seen=new Set(), fad=new Set(), msgs=[];
+  for(const p of modes.slice(0,15)) for(const f of p.frames) for(const t of f.toks){ if(t.t!=="ctl") continue; const v=view(t), tv=targetOf(v), k=ccKey(v); if(tv==null) continue;
+    if(kind(t.id)==="fad"){ fad.add(k); continue; } if(seen.has(k)) continue; seen.add(k); msgs.push({bytes:[0xB0|((v.glob?1:v.ch)-1),v.num,tv],key:k}); }
+  return {msgs,onFad:[...fad].filter(k=>!seen.has(k)).length};
+}
+// Send a burst paced (10 ms, 4 at a time, a newer value for the same channel:CC replaces a waiting one);
+// resolves when everything is out. A send that fails (port gone) stops the rest and is thrown at the end.
+async function sendPaced(out,msgs,{intervalMs=10,maxPerTick=4}={}){
+  let failed=null;
+  const pacer=createPacer({send:b=>{ if(failed) return; try{ out.send(b); }catch(e){ failed=e; } }},{intervalMs,maxPerTick});
+  pacer.sendMany(msgs); await pacer.drained();
+  if(failed) throw failed;
+}
+/*MIDI-END*/
+const midi=new MidiCore();
+const dev={inp:null,out:null,daw:null,dawIn:null,poll:0,active:0};
 function followMode(){ const s=onDefault?16:cur+1; if(!dev.daw||busy||!$("cFollow").checked||s>16) return; try{ dev.daw.send([0xB6,30,s<=4?5+s:13+s]); dev.active=s; }catch(e){} }
 let lastBackup=null;
 const BKEY="lcxl3-replaced";
 function storeBackup(){ try{ if(!lastBackup) localStorage.removeItem(BKEY); else localStorage.setItem(BKEY,JSON.stringify({v:1,when:lastBackup.when,items:lastBackup.items.map(it=>({slot:it.slot,d:toB64(emitSyx(it.pg))}))})); }catch(e){} }
 function loadBackup(){ try{ const j=JSON.parse(localStorage.getItem(BKEY)||"null"); if(!j||j.v!==1||!j.items||!j.items.length) return; lastBackup={when:j.when,items:j.items.map(x=>({slot:x.slot,pg:parseSyx(b64(x.d))}))}; }catch(e){ lastBackup=null; } }
-const starts=(d,a)=>a.every((x,i)=>d[i]===x);
 function devButtons(){ const on=!!(dev.inp&&dev.out)&&!busy; for(const id of ["bReadAll","bReadOne","bSendOne","bSendAll"]) $(id).disabled=!on; $("bSleep").disabled=!dev.daw; $("bSendOne").title=onDefault?"Mode 16 [Default] is read-only and cannot be sent":"Send this mode to slot "+(cur+1)+" on the controller"; if(onDefault) $("bSendOne").disabled=true; $("bSaveOne").disabled=onDefault; $("bUndo").disabled=!on||!lastBackup; }
-function expect(match,ms){ return new Promise((res,rej)=>{ const w={match,res}; dev.waiters.push(w); setTimeout(()=>{ const i=dev.waiters.indexOf(w); if(i>=0){ dev.waiters.splice(i,1); rej(new Error("the controller did not answer")); } },ms); }); }
 function bindPorts(){
   lastTouch=Date.now();
-  if(dev.inp) dev.inp.onmidimessage=null;
-  dev.inp=dev.acc.inputs.get($("sIn").value)||null; dev.out=dev.acc.outputs.get($("sOut").value)||null;
-  const dw=dev.acc.outputs.get($("sDaw").value)||null; if(dw&&dw!==dev.daw){ try{ dw.send([0x9F,11,127]); }catch(e){} } dev.daw=dw;
-  if(dev.dawIn) dev.dawIn.onmidimessage=null; dev.dawIn=null;
-  if(dw){ const ins=[...dev.acc.inputs.values()]; dev.dawIn=ins.find(x=>x.name===dw.name)||ins.find(x=>x.name===dw.name.replace(/out/i,"In"))||ins.find(x=>/lcxl3|launch control xl/i.test(x.name)&&/daw|in2/i.test(x.name))||null; }
-  if(dev.dawIn&&dev.dawIn===dev.inp) dev.dawIn=null;
-  if(dev.dawIn) dev.dawIn.onmidimessage=e=>{ const d=e.data; if(d.length===3&&d[0]===0xB6&&d[1]===30){ const v=d[2], slot=v>=6&&v<=9?v-5:v>=18&&v<=29?v-13:0; dev.active=slot; if(busy||!slot) return; if(slot===16){ if(!onDefault){ onDefault=true; render(); } } else if(slot<=pages.length&&(slot-1!==cur||onDefault)){ cur=slot-1; onDefault=false; render(); } } };
+  if(dev.inp) midi.unlisten(dev.inp);
+  dev.inp=midi.access.inputs.get($("sIn").value)||null; dev.out=midi.access.outputs.get($("sOut").value)||null;
+  const dw=midi.access.outputs.get($("sDaw").value)||null; if(dw&&dw!==dev.daw){ try{ dw.send([0x9F,11,127]); }catch(e){} } dev.daw=dw;
+  if(dev.dawIn) midi.unlisten(dev.dawIn);
+  dev.dawIn=dawInput(midi.inputs,dw,dev.inp);
+  if(dev.dawIn) midi.listen(dev.dawIn,d=>{ if(d.length===3&&d[0]===0xB6&&d[1]===30){ const slot=slotOf(d[2]); dev.active=slot; if(busy||!slot) return; if(slot===16){ if(!onDefault){ onDefault=true; render(); } } else if(slot<=pages.length&&(slot-1!==cur||onDefault)){ cur=slot-1; onDefault=false; render(); } } });
   clearInterval(dev.poll); if(dw) dev.poll=setInterval(()=>{ try{ dev.daw.send([0xB7,30,0]); }catch(e){} },1000);
-  if(dev.inp) dev.inp.onmidimessage=e=>{ const d=e.data; if(d[0]>=0x80&&d[0]<0xF0){ lastTouch=Date.now(); if(sleeping) wake(); } if((d[0]&0xF0)===0xB0&&d.length>=3){ liveValue(((d[0]&15)+1)+":"+d[1],d[2]); return; } if(d[0]!==0xF0) return; for(let i=0;i<dev.waiters.length;i++) if(dev.waiters[i].match(d)){ const w=dev.waiters.splice(i,1)[0]; w.res(new Uint8Array(d)); break; } };
+  // SysEx replies go to the ask() waiting for them (MidiCore); any control touched wakes a sleeping controller; knob and button CCs show on the surface.
+  if(dev.inp) midi.listen(dev.inp,d=>{ if(d[0]>=0x80&&d[0]<0xF0){ lastTouch=Date.now(); if(sleeping) wake(); } if((d[0]&0xF0)===0xB0&&d.length>=3) liveValue(((d[0]&15)+1)+":"+d[1],d[2]); });
   const ok=!!(dev.inp&&dev.out); $("dDot").classList.toggle("on",ok); $("dState").textContent=ok?"Connected":"No Launch Control XL 3 port found"; devButtons();
-  if(ok&&pushPending&&!busy){ pushPending=false; setTimeout(()=>guard(async()=>say("Controller connected. "+pushValues())),300); }
+  if(ok&&pushPending&&!busy){ pushPending=false; setTimeout(()=>guard(async()=>say("Controller connected. "+await pushValues())),300); }
 }
 function listPorts(){
-  const fill=(sel,map)=>{ const keep=sel.value; sel.innerHTML=""; let pick=""; for(const p of map.values()){ sel.add(new Option(p.name,p.id)); if(!pick&&/lcxl3|launch control xl/i.test(p.name)&&!/daw|in2|out2|din/i.test(p.name)) pick=p.id; }
-    sel.value=[...sel.options].some(o=>o.value===keep)?keep:pick; };
-  fill($("sIn"),dev.acc.inputs); fill($("sOut"),dev.acc.outputs);
-  const sd=$("sDaw"), keep=sd.value; sd.innerHTML=""; sd.add(new Option("No mode switching","")); let pick="";
-  for(const p of dev.acc.outputs.values()){ sd.add(new Option(p.name,p.id)); if(!pick&&/lcxl3|launch control xl/i.test(p.name)&&/daw|out2/i.test(p.name)) pick=p.id; }
+  // Defaults: the LCXL3's main MIDI port for reading and writing, its DAW port for mode switching.
+  const {inputs:mi,outputs:mo}=midi.findPorts({include:isMain}), dawOut=midi.findPorts({include:isDaw}).outputs[0];
+  const fill=(sel,list,first)=>{ const keep=sel.value; sel.innerHTML=""; for(const p of list) sel.add(new Option(p.name,p.id));
+    sel.value=[...sel.options].some(o=>o.value===keep)?keep:(first?first.id:""); };
+  fill($("sIn"),midi.inputs,mi[0]); fill($("sOut"),midi.outputs,mo[0]);
+  const sd=$("sDaw"), keep=sd.value; sd.innerHTML=""; sd.add(new Option("No mode switching",""));
+  for(const p of midi.outputs) sd.add(new Option(p.name,p.id)); const pick=dawOut?dawOut.id:"";
   sd.value=[...sd.options].some(o=>o.value===keep&&keep)?keep:pick; $("bPorts").hidden=false; bindPorts();
   if(!(dev.inp&&dev.out)) showPorts(true);
 }
 async function connect(auto){
-  if(!navigator.requestMIDIAccess){ say("This browser cannot talk to MIDI devices. Use Chrome, Edge or another Chromium browser for the controller connection.",true); return; }
-  try{ dev.acc=await navigator.requestMIDIAccess({sysex:true}); dev.acc.onstatechange=()=>listPorts(); listPorts(); $("bConn").textContent="Rescan"; $("bConn").classList.remove("pulse");
+  if(!midi.transport&&!navigator.requestMIDIAccess){ say("This browser cannot talk to MIDI devices. Use Chrome, Edge or another Chromium browser for the controller connection.",true); return; }
+  try{ await midi.connect({sysex:true}); midi.onstatechange=()=>listPorts(); listPorts(); $("bConn").textContent="Rescan"; $("bConn").classList.remove("pulse");
     if(auto===true){ if(dev.inp&&dev.out) say($("status").textContent+" Controller connected."); return; }
     say(dev.inp&&dev.out?"Controller connected.":"MIDI is allowed, but no Launch Control XL 3 port was picked. Choose the ports by hand next to the Connect button.",!(dev.inp&&dev.out)); }
-  catch(e){ if(auto===true) return; say("MIDI access was refused: "+e.message+". If the editor was opened as a local file, try serving it from localhost.",true); }
+  catch(e){ if(auto===true) return; say(e.message+" If the editor was opened as a local file, try serving it from localhost.",true); }
 }
-async function readSlot(slot){
-  const parts=[];
-  for(const page of [0,3]){ const w=expect(d=>starts(d,[0xF0,...PRE,0x10,page]),1500); dev.out.send([0xF0,...PRE,0x40,page,slot-1,0xF7]); parts.push(await w); }
-  const data=concat(parts), p=parseSyx(data); p.orig=emitSyx(p); p.dirty=false; p.src="slot "+slot; return p;
-}
+const readSlot=slot=>readMode(midi,dev.inp,dev.out,slot);
 async function writeOnce(slot,p){
-  for(const f of emitFrames(p,slot-1)){ const w=expect(d=>starts(d,[0xF0,...PRE,0x15,f[9]]),3000); dev.out.send(f); await w; }
+  await writeFrames(midi,dev.inp,dev.out,slot,p);
   await sleep(150); const back=await readSlot(slot); return signature(back)===signature(p);
 }
-const modeVal=s=>s<=4?5+s:13+s;
 async function selectSlot(slot){
   if(!dev.daw) return false; if(dev.active===slot) return true;
   dev.daw.send([0xB6,30,modeVal(slot)]);
@@ -823,13 +1148,12 @@ $("bUndo").onclick=()=>guard(async()=>{ if(!lastBackup) return; const its=lastBa
   const diff=[]; for(const it of its){ say("Restoring slot "+it.slot+" …"); if(!(await writeSlot(it.slot,it.pg))) diff.push(it.slot); }
   say(diff.length?"Restored, but the read-back differs for slot "+diff.join(", ")+".":"Slot "+sl+" restored to what it held before the last send.",diff.length>0); });
 
-function pushValues(){
-  const seen=new Set(), fad=new Set(), msgs=[];
-  for(const p of pages.slice(0,15)) for(const f of p.frames) for(const t of f.toks){ if(t.t!=="ctl") continue; const v=view(t), tv=targetOf(v), k=ccKey(v); if(tv==null) continue;
-    if(kind(t.id)==="fad"){ fad.add(k); continue; } if(seen.has(k)) continue; seen.add(k); msgs.push([0xB0|((v.glob?1:v.ch)-1),v.num,tv]); }
-  for(const m of msgs){ dev.out.send(m); live[((m[0]&15)+1)+":"+m[1]]=m[2]; }
+// Runs inside guard(): it waits until the paced burst is out, so guard() only switches the mode back afterwards.
+async function pushValues(){
+  const {msgs,onFad}=ccMessages(pages,targetOf);
+  for(const m of msgs) live[m.key]=m.bytes[2];
   renderSurface();
-  const onFad=[...fad].filter(k=>!seen.has(k)).length;
+  await sendPaced(dev.out,msgs);
   if(!msgs.length) return onFad?"Only faders use these CCs: move them to their marks by hand.":"None of the modes use these CCs, so no values were sent.";
   return "Sent "+msgs.length+" value"+(msgs.length>1?"s":"")+" to the controller."+(onFad?" Move the faders to their marks by hand.":"");
 }
