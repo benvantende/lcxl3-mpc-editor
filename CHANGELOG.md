@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.0 — 2026-12-14
 
 - **Minilogue XD names:** a control that sends a CC on channel 9 shows the Korg Minilogue XD parameter (from Korg's MIDI implementation, for example "Minilogue XD (Ch 9) · Cutoff") under "Minilogue XD (built-in map)". The project's MIDI Learn, Q-Links and OP-Z names come first. Only a name: nothing is sent for it.
 
