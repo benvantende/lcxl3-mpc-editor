@@ -49,9 +49,9 @@ An MPC `.xpj` file is gzip-compressed JSON. MIDI Learn assignments are in `data.
 
 ## Global settings (feature controls)
 
-The programmer's reference guide lists the controller's global settings as feature controls on channel 7 of the DAW port. Set one with `B6 <cc> <v>`; ask for it with the same message on channel 8, `B7 <cc> 00`; answers (and confirmations) come back as `B6 <cc> <v>`. All of these are kept after a power cycle. The editor asks for each on connect, sends a change straight away, and follows changes reported by the controller.
+The programmer's reference guide lists the controller's global settings as feature controls on channel 7 of the DAW port. Set one with `B6 <cc> <v>`; ask for it with the same message on channel 8, `B7 <cc> 00`; answers (and confirmations) come back as `B6 <cc> <v>`. All of these are kept after a power cycle. The editor asks for the Global MIDI channel and the LED brightness on connect and follows changes reported by the controller; it doesn't set any of them (except the LED brightness for Sleep).
 
-| Setting | CC | Values | Editor (shown 1–10 like the controller) |
+| Setting | CC | Values | Controller's 1–10 level |
 |---|---|---|---|
 | Global MIDI channel | 100 (`64`) | 0–15 = channel 1–16 | |
 | MIDI Thru (DIN Out 2) | 120 (`78`) | off / on | sends 0 / 127, reads > 0 as on |
