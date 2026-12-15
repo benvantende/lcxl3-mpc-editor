@@ -1517,8 +1517,8 @@ let sleeping=false; try{ sleeping=localStorage.getItem("lcxl3.sleep")==="1"; }ca
 function showSleep(){ const b=$("bSleep"); b.setAttribute("aria-pressed",String(sleeping)); b.innerHTML=icon(sleeping?"sun":"moon");
   const t=sleeping?"Wake: turn the controller’s lights back on (LED brightness "+S.led+" of 10, from Settings). Touching any control does the same.":"Sleep: dim all the controller’s lights until you touch a control (or click again)."; b.title=t; b.setAttribute("aria-label",sleeping?"Wake the controller’s lights":"Sleep: dim the controller’s lights"); }
 function setSleep(on,why){ if(!dev.daw){ say("Connect first: sleep needs the controller’s DAW port.",true); return; }
-  try{ if(on) ignoreLedUntil=Date.now()+1500; dev.daw.send([0x9F,0x0B,0x7F]); dev.daw.send([0xB6,0x6F,on?0:ledValue(S.led)]); if(!on) featPending.delete("led"); }catch(e){ say("Could not reach the controller: "+e.message,true); return; }
-  sleeping=on; try{ localStorage.setItem("lcxl3.sleep",on?"1":"0"); }catch(e){} showSleep(); hideTip();
+  try{ if(on) ignoreLedUntil=Date.now()+1500; dev.daw.send([0x9F,0x0B,0x7F]); dev.daw.send([0xB6,0x6F,on?0:ledValue(S.led)]); if(!on){ featPending.delete("led"); const dw=dev.daw; setTimeout(()=>{ try{ if(dw===dev.daw&&!sleeping) dw.send(featAsk("led")); }catch(e){} },120); } }catch(e){ say("Could not reach the controller: "+e.message,true); return; }
+  sleeping=on; try{ localStorage.setItem("lcxl3.sleep",on?"1":"0"); }catch(e){} showSleep(); hideTip(); if(setOpen) renderSettings();
   say(on?"The controller’s lights are dimmed. Touch any knob, fader or button on the controller, or click the sun, to wake them.":why||"The controller’s lights are back on (LED brightness "+S.led+" of 10)."); }
 // any knob, fader or button on the controller wakes it (only while the editor is connected)
 function wake(){ setSleep(false,"Woken by the controller: its lights are back on (LED brightness "+S.led+" of 10)."); }
@@ -1560,7 +1560,7 @@ function chip(sp,v,data,cls){ const tip=sp.name+": "+fmtOf(sp,v)+(v===sp.def?" (
 function srow(k,sub){ const sp=SPEC[k]; return '<div class="srow"><span class="lbl">'+escH(sp.name)+(sub?'<span class="sub">'+escH(sub)+'</span>':'')+'</span>'+chip(sp,S[k],'data-k="'+k+'"')+'</div>'; }
 const callout=(c)=>'<div class="callout'+(c.lvl==="note"?" note":"")+'">'+icon("alert")+'<span>'+escH(c.t)+'</span></div>';
 // Card badge: whether the controller has reported these settings since it connected.
-function feelBadge(keys){ const ks=keys.filter(k=>FEAT[k]); if(!dev.daw) return '<span class="badge" title="Connect the controller and xl3mode reads these from it. Until then they are the values saved in xl3mode.">Saved in xl3mode</span>';
+function feelBadge(keys){ const ks=keys.filter(k=>FEAT[k]&&!(k==="led"&&sleeping)); // asleep, the LEDs show Sleep's level, not the setting if(!dev.daw) return '<span class="badge" title="Connect the controller and xl3mode reads these from it. Until then they are the values saved in xl3mode.">Saved in xl3mode</span>';
   return ks.every(k=>heard.has(k))?'<span class="badge on" title="These values came from the controller when it connected, or after a change.">From the controller</span>':'<span class="badge ro" title="xl3mode asked the controller for these values but got no answer yet. Changes are still sent.">No answer yet</span>'; }
 function connBadge(){ const b=$("connBadge"), ok=!!(dev.inp&&dev.out); b.textContent=ok?"Connected":"Not connected"; b.className="badge"+(ok?" on":""); }
 function renderSettings(){
@@ -1582,7 +1582,7 @@ function renderSettings(){
   if(S.thru) g+=callout({lvl:"warn",t:"MIDI Thru is On: whatever comes in at MIDI In goes straight out of DIN Out 2/Thru. That replaces what the modes send on DIN 2, also for modes whose Output Port is All."});
   g+='<p class="hint">Read from the controller when it connects. A change here goes straight to the controller.</p>'; $("cGlobal").innerHTML=g;
   $("cFeel").innerHTML='<div class="card-h"><h3>Controls &amp; feel</h3>'+feelBadge(["enc"])+'<span class="where">Hold Track &lt; &gt;</span></div>'+srow("enc","read from and sent to the controller")+srow("pickup","a record only: set it on the controller");
-  $("cDisplay").innerHTML='<div class="card-h"><h3>Display &amp; LEDs</h3>'+feelBadge(["led","screen","timeout"])+'<span class="where">Hold Track &lt; &gt;</span></div>'+srow("led","Wake comes back to this level")+srow("screen")+srow("timeout","how long a value stays on screen");
+  $("cDisplay").innerHTML='<div class="card-h"><h3>Display &amp; LEDs</h3>'+feelBadge(["led","screen","timeout"])+'<span class="where">Hold Track &lt; &gt;</span></div>'+srow("led",sleeping?"Asleep: read again when the lights wake":"Wake comes back to this level")+srow("screen")+srow("timeout","how long a value stays on screen");
   $("connChips").innerHTML=srow("follow","The controller follows the mode you click")+srow("autoSleep","Dim the lights after 5 minutes idle");
   connBadge();
   if(kk){ const q=kk[2]!=null?'[data-mode="'+kk[2]+'"]':kk[0]?'.chip[data-k="'+kk[0]+'"]'+(kk[1]!=null?'[data-m="'+kk[1]+'"]':':not([data-m])'):null; const el=q&&$("settings").querySelector(q); if(el) el.focus(); }
