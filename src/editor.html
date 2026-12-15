@@ -875,9 +875,9 @@ function ccTarget(targets,ch,cc,xmm,qinfo){ const k=ch+":"+cc, tg=targets&&targe
   const s=opzLabel(ch,cc); if(s) return {from:"opz",s};
   const x=xdLabel(ch,cc); return x?{from:"xd",s:x}:null; }
 
-/* Settings. The controller's own settings can't be read from or sent to it (they are not in the mode data), so
-   xl3mode keeps them as a record of what the controller is set to: routing per slot (Shift + Mode on the controller),
-   the rest global (hold Track < and >). xl3mode itself uses the Global MIDI channel and sends the LED brightness. */
+/* Settings. Most of the controller's global settings (hold Track < and >) are feature controls: xl3mode reads them
+   when it connects and sends a change straight away. The routing per slot (Shift + Mode) and Fader pickup have no
+   message, so xl3mode keeps them as a record of what the controller is set to. */
 const ROUTE_PORTS=["USB","DIN 1","DIN 2","All"];
 const routeDefault=()=>({merge:true,filter:0,outCh:0,port:"All"});
 function defaultSettings(){ return {v:1,globalCh:1,thru:false,enc:"Medium",pickup:"Jump",led:8,screen:8,timeout:3,follow:true,autoSleep:true,routing:Array.from({length:15},routeDefault)}; }
@@ -894,6 +894,23 @@ function normSettings(j){
 const chOf=(v,g)=>v.glob?(Number.isInteger(g)&&g>=1&&g<=16?g:1):v.ch;
 // LED brightness 1-10 as the value of feature control CC 111 (0-127; Sleep uses 0).
 const ledValue=n=>Math.round(Math.min(10,Math.max(1,n|0))*12.7);
+const level=(v,step)=>Math.min(10,Math.max(1,Math.round(v/step)));
+const CURVES=["Slow","Medium","Fast"];
+// Feature controls (Novation's programmer's reference guide): set with B6 <cc> <v> on the DAW port, asked for with
+// B7 <cc> 00, answered with B6 <cc> <v>; the controller keeps them after a power cycle. raw: setting -> value, val: back.
+// The controller shows brightness and display timeout as 1-10; how that maps onto 0-127 and 0-99 (tenths of a
+// second) is not in the guide: level n is sent as n*12.7 and n*10, and read back to the nearest level.
+const FEAT={
+  globalCh:{cc:100,raw:n=>n-1,val:v=>(v&15)+1},
+  thru:{cc:120,raw:b=>b?127:0,val:v=>v>0},
+  enc:{cc:121,raw:s=>Math.max(0,CURVES.indexOf(s)),val:v=>CURVES[Math.min(2,v)]},
+  led:{cc:111,raw:ledValue,val:v=>level(v,12.7)},
+  screen:{cc:112,raw:ledValue,val:v=>level(v,12.7)},
+  timeout:{cc:113,raw:n=>Math.min(99,Math.max(1,n|0)*10),val:v=>level(v,10)}};
+const featSet=(k,val)=>[0xB6,FEAT[k].cc,FEAT[k].raw(val)];
+const featAsk=k=>[0xB7,FEAT[k].cc,0];
+// A message from the DAW port as {k, v} when it reports a feature control xl3mode keeps, else null.
+function featReply(d){ if(!d||d.length!==3||d[0]!==0xB6) return null; for(const k in FEAT) if(FEAT[k].cc===d[1]) return {k,v:FEAT[k].val(d[2])}; return null; }
 // The next (dir 1) or previous (dir -1) choice, wrapping round.
 const cycle=(list,v,dir)=>{ const i=list.indexOf(v); return list[((i<0?(dir<0?0:-1):i)+(dir<0?-1:1)+list.length)%list.length]; };
 // What a mode's routing means for the rig (LCXL3 USB to xl3mode, DIN Out to the MPC's MIDI In, MPC MIDI Out 1 to the LCXL3's MIDI In).
@@ -910,7 +927,8 @@ const EX_TARGETS=/*__TARGETS__*/{}, EX_FROM=/*__TARGETS_FROM__*/"", EX_QINFO=/*_
 let TARGETS={}, targetsFrom="", QINFO=null;   // the loaded MPC project: its MIDI Learn ("ch:cc" -> targets) and its Q-Links
 let XMM={}, xmmFrom="";                       // the global MIDI Learn map (.xmm): "ch:cc" -> Q-Link number
 let pages=[], cur=0, sel=0x10, multi=[], busy=false, onDefault=false, pushPending=false;
-let S=defaultSettings(), setOpen=false, ledPending=false;                      // Settings (the gear): the controller's settings as a record, and the editor's own
+let S=defaultSettings(), setOpen=false;
+const heard=new Set(), featPending=new Set(); let ignoreLedUntil=0; // feature controls the controller has reported / changed while it was away                      // Settings (the gear): the controller's settings as a record, and the editor's own
 const HOSTED=!!(window.claude&&window.claude.use);
 const $=id=>document.getElementById(id);
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -1352,15 +1370,14 @@ function bindPorts(){
   lastTouch=Date.now();
   if(dev.inp) midi.unlisten(dev.inp);
   dev.inp=midi.access.inputs.get($("sIn").value)||null; dev.out=midi.access.outputs.get($("sOut").value)||null;
-  const dw=midi.access.outputs.get($("sDaw").value)||null; if(dw&&dw!==dev.daw){ try{ dw.send([0x9F,11,127]); }catch(e){} } dev.daw=dw;
+  const dw=midi.access.outputs.get($("sDaw").value)||null; if(dw&&dw!==dev.daw){ try{ dw.send([0x9F,11,127]); }catch(e){} heard.clear(); setTimeout(()=>syncFeatures(dw),60); } dev.daw=dw;
   if(dev.dawIn) midi.unlisten(dev.dawIn);
   dev.dawIn=dawInput(midi.inputs,dw,dev.inp);
-  if(dev.dawIn) midi.listen(dev.dawIn,d=>{ if(d.length===3&&d[0]===0xB6&&d[1]===30){ const slot=slotOf(d[2]); dev.active=slot; if(busy||!slot) return; if(slot===16){ if(!onDefault){ onDefault=true; render(); } } else if(slot<=pages.length&&(slot-1!==cur||onDefault)){ cur=slot-1; onDefault=false; render(); } } });
+  if(dev.dawIn) midi.listen(dev.dawIn,d=>{ const fr=featReply(d); if(fr){ featureHeard(fr); return; } if(d.length===3&&d[0]===0xB6&&d[1]===30){ const slot=slotOf(d[2]); dev.active=slot; if(busy||!slot) return; if(slot===16){ if(!onDefault){ onDefault=true; render(); } } else if(slot<=pages.length&&(slot-1!==cur||onDefault)){ cur=slot-1; onDefault=false; render(); } } });
   clearInterval(dev.poll); if(dw) dev.poll=setInterval(()=>{ try{ dev.daw.send([0xB7,30,0]); }catch(e){} },1000);
   // SysEx replies go to the ask() waiting for them (MidiCore); any control touched wakes a sleeping controller; knob and button CCs show on the surface.
   if(dev.inp) midi.listen(dev.inp,d=>{ if(d[0]>=0x80&&d[0]<0xF0){ lastTouch=Date.now(); if(sleeping) wake(); } if((d[0]&0xF0)===0xB0&&d.length>=3) liveValue(((d[0]&15)+1)+":"+d[1],d[2]); });
-  const ok=!!(dev.inp&&dev.out); $("dDot").classList.toggle("on",ok); $("dState").textContent=ok?"Connected":"No Launch Control XL 3 port found"; devButtons(); connBadge();
-  if(dw&&ledPending&&!sleeping) sendLed();
+  const ok=!!(dev.inp&&dev.out); $("dDot").classList.toggle("on",ok); $("dState").textContent=ok?"Connected":"No Launch Control XL 3 port found"; devButtons(); connBadge(); if(setOpen) renderSettings();
   if(ok&&pushPending&&!busy){ pushPending=false; setTimeout(()=>guard(async()=>say("Controller connected. "+await pushValues())),300); }
 }
 function listPorts(){
@@ -1500,7 +1517,7 @@ let sleeping=false; try{ sleeping=localStorage.getItem("lcxl3.sleep")==="1"; }ca
 function showSleep(){ const b=$("bSleep"); b.setAttribute("aria-pressed",String(sleeping)); b.innerHTML=icon(sleeping?"sun":"moon");
   const t=sleeping?"Wake: turn the controller’s lights back on (LED brightness "+S.led+" of 10, from Settings). Touching any control does the same.":"Sleep: dim all the controller’s lights until you touch a control (or click again)."; b.title=t; b.setAttribute("aria-label",sleeping?"Wake the controller’s lights":"Sleep: dim the controller’s lights"); }
 function setSleep(on,why){ if(!dev.daw){ say("Connect first: sleep needs the controller’s DAW port.",true); return; }
-  try{ dev.daw.send([0x9F,0x0B,0x7F]); dev.daw.send([0xB6,0x6F,on?0:ledValue(S.led)]); if(!on) ledPending=false; }catch(e){ say("Could not reach the controller: "+e.message,true); return; }
+  try{ if(on) ignoreLedUntil=Date.now()+1500; dev.daw.send([0x9F,0x0B,0x7F]); dev.daw.send([0xB6,0x6F,on?0:ledValue(S.led)]); if(!on) featPending.delete("led"); }catch(e){ say("Could not reach the controller: "+e.message,true); return; }
   sleeping=on; try{ localStorage.setItem("lcxl3.sleep",on?"1":"0"); }catch(e){} showSleep(); hideTip();
   say(on?"The controller’s lights are dimmed. Touch any knob, fader or button on the controller, or click the sun, to wake them.":why||"The controller’s lights are back on (LED brightness "+S.led+" of 10)."); }
 // any knob, fader or button on the controller wakes it (only while the editor is connected)
@@ -1519,15 +1536,16 @@ showSleep();
    LED brightness and the editor's own switches act. Esc, the gear or "Back to the modes" closes it. */
 const escH=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const yn=b=>b?"On":"Off", nums=n=>[...Array(n)].map((_,i)=>i+1);
-const ON_CTL="Set it on the controller: hold Track < and > for 300 ms. xl3mode can’t read or send this setting; it keeps it here as a record.";
+const ON_CTL="xl3mode can’t read or send this one: set it on the controller (hold Track < and > for 300 ms). It is kept here as a record.";
+const LIVE=k=>"Read from the controller when xl3mode connects, and sent to it as soon as you change it here (feature control CC "+FEAT[k].cc+" on the DAW port). On the controller: hold Track < and > for 300 ms.";
 const SPEC={
-  globalCh:{list:nums(16),fmt:n=>"Ch "+n,def:1,name:"Global MIDI channel",tip:"The channel of every control set to “Global”. xl3mode uses it too: to look up what those controls drive in the MPC project, to show their live values and to send the project’s values. "+ON_CTL},
-  thru:{list:[false,true],fmt:yn,def:false,name:"MIDI Thru",tip:"On: everything arriving at the controller’s MIDI In goes straight out of DIN Out 2/Thru, instead of what the modes send there. "+ON_CTL},
-  enc:{list:["Slow","Medium","Fast"],def:"Medium",name:"Encoder response",tip:"How far the value moves per turn of a knob. "+ON_CTL},
+  globalCh:{list:nums(16),fmt:n=>"Ch "+n,def:1,name:"Global MIDI channel",tip:"The channel of every control set to “Global”. xl3mode uses it too: to look up what those controls drive in the MPC project, to show their live values and to send the project’s values. "+LIVE("globalCh")},
+  thru:{list:[false,true],fmt:yn,def:false,name:"MIDI Thru",tip:"On: everything arriving at the controller’s MIDI In goes straight out of DIN Out 2/Thru, instead of what the modes send there. "+LIVE("thru")},
+  enc:{list:["Slow","Medium","Fast"],def:"Medium",name:"Encoder response",tip:"How far the value moves per turn of a knob (Custom Modes). "+LIVE("enc")},
   pickup:{list:["Jump","Pickup"],def:"Jump",name:"Fader pickup",tip:"For faders set to “Use the controller setting”. Jump: the value jumps to the fader as soon as it moves. Pickup: nothing is sent until the fader passes the current value. "+ON_CTL},
-  led:{list:nums(10),def:8,name:"LED brightness",tip:"Sent to the controller straight away when it is connected (feature control CC 111 on the DAW port); otherwise the next time it connects. Wake (after Sleep) comes back to this level."},
-  screen:{list:nums(10),def:8,name:"Screen brightness",tip:ON_CTL},
-  timeout:{list:nums(10),def:3,name:"Display timeout",tip:"How long the screen keeps showing a control’s value after you touch it. "+ON_CTL},
+  led:{list:nums(10),def:8,name:"LED brightness",tip:"Wake (after Sleep) comes back to this level. "+LIVE("led")},
+  screen:{list:nums(10),def:8,name:"Screen brightness",tip:LIVE("screen")},
+  timeout:{list:nums(10),def:3,name:"Display timeout",tip:"How long the screen keeps showing a control’s value after you touch it. "+LIVE("timeout")},
   follow:{list:[true,false],fmt:yn,def:true,name:"Follow mode",tip:"On: clicking a mode in the Mode Select list also switches the controller to that mode. Off: browse and edit modes in the editor without the controller changing, for example while you’re playing."},
   autoSleep:{list:[true,false],fmt:yn,def:true,name:"Auto sleep",tip:"Dims the controller’s lights when no knob, fader or button has moved for 5 minutes. Touching any control wakes them."}};
 const SHIFT_MODE="Set it on the controller: Shift + Mode, in the mode itself. The controller keeps it with the slot, not in the mode data, so xl3mode can’t read or send it and moving a mode up or down doesn’t take it along.";
@@ -1541,6 +1559,9 @@ function chip(sp,v,data,cls){ const tip=sp.name+": "+fmtOf(sp,v)+(v===sp.def?" (
   return '<button type="button" class="chip'+(v!==sp.def?" chg":"")+(cls?" "+cls:"")+'" '+data+' aria-label="'+escH(sp.name+": "+fmtOf(sp,v))+'" title="'+escH(tip)+'">'+escH(fmtOf(sp,v))+'</button>'; }
 function srow(k,sub){ const sp=SPEC[k]; return '<div class="srow"><span class="lbl">'+escH(sp.name)+(sub?'<span class="sub">'+escH(sub)+'</span>':'')+'</span>'+chip(sp,S[k],'data-k="'+k+'"')+'</div>'; }
 const callout=(c)=>'<div class="callout'+(c.lvl==="note"?" note":"")+'">'+icon("alert")+'<span>'+escH(c.t)+'</span></div>';
+// Card badge: whether the controller has reported these settings since it connected.
+function feelBadge(keys){ const ks=keys.filter(k=>FEAT[k]); if(!dev.daw) return '<span class="badge" title="Connect the controller and xl3mode reads these from it. Until then they are the values saved in xl3mode.">Saved in xl3mode</span>';
+  return ks.every(k=>heard.has(k))?'<span class="badge on" title="These values came from the controller when it connected, or after a change.">From the controller</span>':'<span class="badge ro" title="xl3mode asked the controller for these values but got no answer yet. Changes are still sent.">No answer yet</span>'; }
 function connBadge(){ const b=$("connBadge"), ok=!!(dev.inp&&dev.out); b.textContent=ok?"Connected":"Not connected"; b.className="badge"+(ok?" on":""); }
 function renderSettings(){
   const m=onDefault?-1:cur, keep=document.activeElement, kk=keep&&keep.closest&&keep.closest("#settings")?[keep.dataset.k,keep.dataset.m,keep.dataset.mode]:null;
@@ -1557,11 +1578,11 @@ function renderSettings(){
   r+='<p class="hint">These settings stay on the controller, per slot: xl3mode can’t read or send them, so this is a record of what you set there, to see why a mode might not reach USB or the MPC.</p>';
   $("cRoute").innerHTML=r;
   // Card 2: global MIDI
-  let g='<div class="card-h"><h3>Global MIDI &amp; Thru</h3><span class="badge">Global hardware profile</span><span class="where">Hold Track &lt; &gt;</span></div>'+srow("globalCh","xl3mode uses it for controls set to Global")+srow("thru","DIN Out 2 becomes MIDI Thru");
+  let g='<div class="card-h"><h3>Global MIDI &amp; Thru</h3>'+feelBadge(["globalCh","thru"])+'<span class="where">Hold Track &lt; &gt;</span></div>'+srow("globalCh","xl3mode uses it for controls set to Global")+srow("thru","DIN Out 2 becomes MIDI Thru");
   if(S.thru) g+=callout({lvl:"warn",t:"MIDI Thru is On: whatever comes in at MIDI In goes straight out of DIN Out 2/Thru. That replaces what the modes send on DIN 2, also for modes whose Output Port is All."});
-  g+='<p class="hint">Saved in xl3mode. Set the same on the controller: hold Track &lt; and &gt; for 300 ms.</p>'; $("cGlobal").innerHTML=g;
-  $("cFeel").innerHTML='<div class="card-h"><h3>Controls &amp; feel</h3><span class="where">Hold Track &lt; &gt;</span></div>'+srow("enc")+srow("pickup","for faders on “Use the controller setting”");
-  $("cDisplay").innerHTML='<div class="card-h"><h3>Display &amp; LEDs</h3><span class="where">Hold Track &lt; &gt;</span></div>'+srow("led",dev.daw?"Sent to the controller (CC 111)":"Sent when the controller is connected")+srow("screen")+srow("timeout");
+  g+='<p class="hint">Read from the controller when it connects. A change here goes straight to the controller.</p>'; $("cGlobal").innerHTML=g;
+  $("cFeel").innerHTML='<div class="card-h"><h3>Controls &amp; feel</h3>'+feelBadge(["enc"])+'<span class="where">Hold Track &lt; &gt;</span></div>'+srow("enc","read from and sent to the controller")+srow("pickup","a record only: set it on the controller");
+  $("cDisplay").innerHTML='<div class="card-h"><h3>Display &amp; LEDs</h3>'+feelBadge(["led","screen","timeout"])+'<span class="where">Hold Track &lt; &gt;</span></div>'+srow("led","Wake comes back to this level")+srow("screen")+srow("timeout","how long a value stays on screen");
   $("connChips").innerHTML=srow("follow","The controller follows the mode you click")+srow("autoSleep","Dim the lights after 5 minutes idle");
   connBadge();
   if(kk){ const q=kk[2]!=null?'[data-mode="'+kk[2]+'"]':kk[0]?'.chip[data-k="'+kk[0]+'"]'+(kk[1]!=null?'[data-m="'+kk[1]+'"]':':not([data-m])'):null; const el=q&&$("settings").querySelector(q); if(el) el.focus(); }
@@ -1572,15 +1593,26 @@ function showSettings(on){ setOpen=on; $("settings").hidden=!on; document.body.c
 $("bSet").onclick=()=>showSettings(!setOpen);
 $("bSetClose").onclick=()=>{ showSettings(false); $("bSet").focus(); };
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&setOpen&&!$("dlg").open){ showSettings(false); $("bSet").focus(); } });
-function sendLed(){ if(!dev.daw){ ledPending=true; return false; } if(sleeping){ ledPending=true; return true; }
-  try{ dev.daw.send([0x9F,0x0B,0x7F]); dev.daw.send([0xB6,0x6F,ledValue(S.led)]); ledPending=false; return true; }catch(e){ ledPending=true; return false; } }
+// Send one feature control. Away (or LED brightness while asleep): remembered, and sent when the controller connects or wakes.
+function sendFeat(k){ if(!dev.daw||(k==="led"&&sleeping)){ featPending.add(k); return false; }
+  try{ dev.daw.send([0x9F,0x0B,0x7F]); dev.daw.send(featSet(k,S[k])); featPending.delete(k); return true; }catch(e){ featPending.add(k); return false; } }
+// On connect: first what was changed in xl3mode while the controller was away, then ask for every setting.
+function syncFeatures(dw){ if(dw!==dev.daw) return; const ask=Object.keys(FEAT); let i=0;
+  for(const k of [...featPending]) if(!(k==="led"&&sleeping)) sendFeat(k);
+  const next=()=>{ if(dw!==dev.daw||i>=ask.length) return; const k=ask[i++]; if(!(k==="led"&&sleeping)){ try{ dw.send(featAsk(k)); }catch(e){ return; } } setTimeout(next,20); }; next(); }
+// The controller reported a setting (an answer, or a change made on the controller itself).
+function featureHeard({k,v}){
+  if(k==="led"&&(sleeping||Date.now()<ignoreLedUntil)) return;  // the dimmed level of Sleep is not the setting
+  if(featPending.has(k)) return;                                 // xl3mode's own change is still on its way
+  heard.add(k); const was=S[k]; S[k]=v; if(was!==v) saveSettings();
+  if(k==="globalCh"&&was!==v) render(); else if(setOpen) renderSettings(); }
 function stepSetting(b,dir){ const k=b.dataset.k, i=b.dataset.m!=null?+b.dataset.m:null;
   if(i!=null){ const x=S.routing[i], sp=RSPEC[k]; x[k]=cycle(sp.list,x[k],dir); const iss=routeIssues(x,S).filter(c=>c.lvl==="warn");
     const why=iss.length?iss[0].t.slice(iss[0].t.indexOf(":")+2):"";
     say("Mode "+(i+1)+": "+sp.name+" "+fmtOf(sp,x[k])+". Set the same on the controller (Shift + Mode)."+(why?" "+why[0].toUpperCase()+why.slice(1):""),iss.length>0); }
   else { const sp=SPEC[k]; S[k]=cycle(sp.list,S[k],dir); const v=fmtOf(sp,S[k]);
-    if(k==="led") say(sendLed()?(sleeping?"LED brightness "+v+": the lights come back at this level when the controller wakes.":"LED brightness "+v+" sent to the controller."):"LED brightness "+v+" is saved; it is sent when the controller connects.");
-    else if(k==="globalCh") say("Global MIDI channel "+S[k]+": controls set to Global now look up, show and send on channel "+S[k]+". Set the same on the controller (hold Track < and >).");
+    if(FEAT[k]){ const sent=sendFeat(k);
+      say(sp.name+" "+v+(sent?" sent to the controller.":k==="led"&&sleeping?": the lights come back at this level when the controller wakes.":" is saved; it goes to the controller when it connects.")+(k==="globalCh"?" Controls set to Global now look up, show and send on channel "+S[k]+".":"")); }
     else if(k==="follow"||k==="autoSleep"){ lastTouch=Date.now(); say(sp.name+" "+v+"."); }
     else say(sp.name+" "+v+" is saved in xl3mode. Set the same on the controller: hold Track < and > for 300 ms."); }
   saveSettings(); if(k==="globalCh"||k==="pickup") render(); else renderSettings(); }

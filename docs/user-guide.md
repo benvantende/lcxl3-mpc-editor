@@ -239,11 +239,15 @@ The **gear** button next to Connect opens **Settings**: one window, in place of 
 
 Every value is a small button: **click it for the next choice**. Shift-click or right-click goes back one, and the mouse wheel steps through (handy for channels 1–16). A value in **gold** is not the controller's factory default. Hover over a value for what it does and its default.
 
-**Most of these settings live on the controller, and xl3mode can't read or send them** (they are not in the mode data). Settings keeps them as your record of what the controller is set to: change a value here when you change it on the controller. Only three things act straight away:
+**The controller's global settings are read from it.** When the controller connects, xl3mode asks it for **Global MIDI channel**, **MIDI Thru**, **Encoder response**, **LED brightness**, **Screen brightness** and **Display timeout**, and fills in the cards (their badge then says **From the controller**). Change one of them here and it goes straight to the controller; change it on the controller and xl3mode follows. Changed while the controller is away, it is sent when it next connects. Without a connection the cards show what was saved last time (**Saved in xl3mode**).
+
+**The routing and Fader pickup can't be read or sent** (there is no MIDI message for them, and they are not in the mode data). For those, Settings keeps your record of what the controller is set to: change a value here when you change it on the controller.
+
+What xl3mode does with them itself:
 
 - **Global MIDI channel**: the channel of every control set to **Global**. The side panel looks those controls up in the MPC project on this channel, shows their live values from it, and sends a project's values on it. (Before, the editor assumed channel 1.)
-- **LED brightness** (1–10): sent to the controller as soon as you change it (or when it next connects). **Wake** comes back to this level.
-- **Follow mode** and **Auto sleep**, the editor's own switches (below).
+- **LED brightness**: **Wake** comes back to this level.
+- **Follow mode** and **Auto sleep** are the editor's own switches (below).
 
 The cards:
 
@@ -251,7 +255,7 @@ The cards:
 |---|---|---|
 | **Custom mode routing** | In the mode: hold **Shift**, press **Mode** | One row per mode: **Merge** (On), **Merge filter** (Off or a channel), **Merge out** channel (As input or a channel) and **Output Port** (USB, DIN 1, DIN 2, All). Click a mode number to select that mode. **Copy routing to all 15 modes** gives every mode the selected mode's routing (it asks first). |
 | **Global MIDI & Thru** | Hold **Track ◀** and **Track ▶** for 300 ms | **Global MIDI channel** (1), **MIDI Thru** (Off) |
-| **Controls & feel** | Same | **Encoder response** (Medium), **Fader pickup** (Jump) |
+| **Controls & feel** | Same | **Encoder response** (Medium), **Fader pickup** (Jump, a record only) |
 | **Display & LEDs** | Same | **LED brightness** (8), **Screen brightness** (8), **Display timeout** (3) |
 | **Editor & connection** | – | The MIDI port menus (once connected), **Follow mode**, **Auto sleep** |
 

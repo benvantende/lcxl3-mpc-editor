@@ -13,7 +13,7 @@ const core = html.slice(html.indexOf("/*CORE-START*/"), html.indexOf("/*CORE-END
 const midiPart = html.slice(html.indexOf("function ccKey"), html.indexOf("// Send a burst paced"));
 const blank = html.slice(html.indexOf("function blankPayload"), html.indexOf("async function swapSet"));
 const X = new Function(core + ";" + midiPart + ";" + blank +
-  "; return { parseSyx, emitSyx, findCtl, view, ccTarget, ccKey, ccMessages, blankMode, chOf, ledValue, cycle, defaultSettings, normSettings, routeIssues };")();
+  "; return { parseSyx, emitSyx, findCtl, view, ccTarget, ccKey, ccMessages, blankMode, chOf, ledValue, cycle, defaultSettings, normSettings, routeIssues, FEAT, featSet, featAsk, featReply };")();
 const same = (a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)) === 0;
 
 // A mode whose first encoder is CC 20 on "Global"
@@ -106,4 +106,29 @@ test("the mode settings records (below 0x40) survive a round trip unchanged; rou
   assert.ok(same(X.emitSyx(back), withSettings));
   const recs = back.frames[1].toks.filter((t) => t.t === "x").map((t) => [...t.b]);
   assert.deepEqual(recs, [[0x21, 0x00], [0x00, 0x03], [0x01, 0x1a], [0x02, 0x1a], [0x06, 0x00], [0x04, 0x40]]);
+});
+
+test("feature controls: set and ask messages for the controller's settings (DAW port)", () => {
+  assert.deepEqual(X.featSet("globalCh", 5), [0xB6, 100, 4]);
+  assert.deepEqual(X.featSet("thru", true), [0xB6, 120, 127]);
+  assert.deepEqual(X.featSet("thru", false), [0xB6, 120, 0]);
+  assert.deepEqual(X.featSet("enc", "Fast"), [0xB6, 121, 2]);
+  assert.deepEqual(X.featSet("led", 10), [0xB6, 111, 127]);
+  assert.deepEqual(X.featSet("screen", 8), [0xB6, 112, 102]);
+  assert.deepEqual(X.featSet("timeout", 3), [0xB6, 113, 30]);
+  assert.deepEqual(X.featSet("timeout", 10), [0xB6, 113, 99]);
+  assert.deepEqual(X.featAsk("globalCh"), [0xB7, 100, 0]);
+  assert.deepEqual(Object.keys(X.FEAT).sort(), ["enc", "globalCh", "led", "screen", "thru", "timeout"]);
+});
+
+test("feature controls: the controller's answers become settings, and each setting survives a send and read back", () => {
+  assert.deepEqual(X.featReply([0xB6, 100, 15]), { k: "globalCh", v: 16 });
+  assert.deepEqual(X.featReply([0xB6, 120, 1]), { k: "thru", v: true });
+  assert.deepEqual(X.featReply([0xB6, 121, 0]), { k: "enc", v: "Slow" });
+  assert.deepEqual(X.featReply([0xB6, 111, 0]), { k: "led", v: 1 });
+  assert.deepEqual(X.featReply([0xB6, 113, 47]), { k: "timeout", v: 5 });
+  assert.equal(X.featReply([0xB6, 30, 6]), null, "the mode report is not a setting");
+  assert.equal(X.featReply([0xB7, 100, 0]), null);
+  const s = X.defaultSettings(); s.globalCh = 9; s.thru = true; s.enc = "Slow"; s.led = 3; s.screen = 10; s.timeout = 7;
+  for (const k of Object.keys(X.FEAT)) assert.deepEqual(X.featReply(X.featSet(k, s[k])), { k, v: s[k] }, k);
 });
