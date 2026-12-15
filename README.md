@@ -24,6 +24,7 @@ Use it **online at [benvantende.github.io/xl3mode](https://benvantende.github.io
 - **Edit all 15 custom modes** on a drawing of the controller: label, message type (CC, note, program change or off), CC number, MIDI channel, value range, button behaviour (momentary or toggle), relative and bipolar encoders, and LED colours. Shift-click to change several controls at once.
 - **Read and write the controller directly** over USB: read one slot or all 15, send one mode or all of them. Slots that already hold the same mode are skipped, and every send is read back and checked.
 - **Undo a send.** Before each send, the editor copies what was in the slots it overwrites. **Undo send** puts it back, also after a reload.
+- **See every setting at a glance.** The gear opens **Settings**: each mode's routing (Merge, Merge filter, Merge out, Output Port) and the controller's global settings in one window, with warnings when a setting stops a mode from reaching USB or the MPC. Click a value for the next choice. Most of these live on the controller and can't be sent from here, so this is your record of them; the Global MIDI channel (used for controls set to Global) and the LED brightness do act.
 - **Follow the controller's mode.** Selecting a mode in the editor switches the controller to it, and switching on the controller selects it in the editor.
 - **Show what the MPC does with each control.** Load an MPC project (`.xpj`) and the editor shows, per control, which MIDI Learn assignment it drives, with the value saved in the project (volume in dB, pan as left/right). With the MPC's global MIDI Learn map (`.xmm`) it also names the Q-Link a control moves, and what that Q-Link drives in the project.
 - **Name OP-Z parameters.** A CC on channel 5–8 is shown as the OP-Z track and parameter it reaches (`OP-Z Bass (Ch 5) · Filter Cutoff`), unless a loaded MPC project assigns it.
@@ -54,7 +55,7 @@ Browsers only allow MIDI on `localhost` or `https://`. Serving from another mach
 
 ### Port menus
 
-The editor picks the ports itself; they are not per-mode settings. Click the **gear** button next to Connect to show or hide the three menus. They open by themselves if no Launch Control XL 3 port is found.
+The editor picks the ports itself; they are not per-mode settings. They are in **Settings** (the **gear** button next to Connect), in the **Editor & connection** card. Settings opens by itself if no Launch Control XL 3 port is found.
 
 | Menu | What it's for | Default |
 |---|---|---|
@@ -76,7 +77,7 @@ On ChromeOS and Linux both directions of a port carry the same name (for example
 
 ## Limitations
 
-- The controller's **Output Port** and other per-mode MIDI settings are not part of the mode data and cannot be edited here.
+- The controller's **Output Port** and other per-mode MIDI settings, and its global settings, are not part of the mode data and cannot be read or sent from here. **Settings** keeps them as a record, with warnings; only the LED brightness is sent (feature control CC 111).
 - **Mode 16** cannot be read from the controller; the editor shows the layout from Novation's user guide.
 - The colour swatches are an approximation of the controller's palette.
 - The protocol was not published by Novation; see [docs/protocol-notes.md](docs/protocol-notes.md) for what this editor relies on.

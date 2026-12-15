@@ -46,13 +46,13 @@ node tools/build.mjs --example example/syx --project example/project.xpj --out m
 - Control captions read `CC13·CH01`: no spaces, two-digit numbers.
 - A set always has exactly 15 modes plus a read-only "Mode 16 [Default]". There is "Clear mode", no "Remove".
 - Anything that replaces the whole set asks for confirmation first, with Cancel as the default.
-- Icon-only buttons get a hover text (`title`) and an `aria-label`. Hover texts are set with `title`; the page shows them in its own tooltip card (rose left edge, `--tip: #ff5c8a`, like the owner's xd500 and 12card apps; the gear panel and the update card share it; the owner's manual build takes its colours from `--tip`), never as the browser's tooltip.
+- Icon-only buttons get a hover text (`title`) and an `aria-label`. Hover texts are set with `title`; the page shows them in its own tooltip card (rose left edge, `--tip: #ff5c8a`, like the owner's xd500 and 12card apps; the update card shares it; the owner's manual build takes its colours from `--tip`), never as the browser's tooltip.
 - Every change to the editor also updates `docs/user-guide.md` and `README.md` where they describe it, and `CHANGELOG.md`.
 
 ## Known facts and open ideas
 
 - Writes are only accepted for the controller's active slot; the editor switches slots before writing.
-- A mode's Output Port (USB / DIN 1 / DIN 2 / All) is not in the mode data and cannot be set from the editor.
+- A mode's Output Port (USB / DIN 1 / DIN 2 / All) and the rest of its routing (Merge, Merge filter, Merge out), and the controller's global settings (hold Track < >), are not in the mode data and cannot be read or set from the editor. The Settings window (the gear) keeps them as a record in the session (`settings`), with rig warnings; the core functions are `defaultSettings`, `normSettings`, `routeIssues`, `chOf` (Global MIDI channel) and `ledValue`. Only the LED brightness is sent (CC 111), and the Global MIDI channel is used for controls set to Global.
 - The MPC does not send changed values back out over MIDI. Loading an `.xpj` sends the values saved in it to the controller instead.
 - Parked: editing MPC MIDI Learn assignments in the `.xpj` (only worth it for bulk changes such as keeping CC changes in step, copying pad assignments, or repairs).
 - Releases: add a section to `CHANGELOG.md`, then run the Release workflow (Actions tab, Run workflow, version such as `1.1.0`) or push a tag such as `v1.1.0`. It tests, and publishes the release with `xl3mode.html` attached and that section as notes. Pushing tags from a Claude session on claude.ai was refused; ask the owner to run the workflow instead.

@@ -12,7 +12,7 @@ This guide takes you from nothing to a working setup, one step at a time. No tec
 6. [Change a control and send it](#6-change-a-control-and-send-it)
 7. [Save and open sets of modes](#7-save-and-open-sets-of-modes)
 8. [Use it with an Akai MPC](#8-use-it-with-an-akai-mpc)
-9. [Follow mode and Mode 16](#9-follow-mode-and-mode-16)
+9. [Settings, Follow mode and Mode 16](#9-settings-follow-mode-and-mode-16)
 10. [Troubleshooting](#10-troubleshooting)
 11. [Words used in this guide](#11-words-used-in-this-guide)
 
@@ -67,7 +67,7 @@ The version is in the tooltip of the small **info** icon next to the title (top 
 
 ![The controller row after connecting](images/02-connected.png)
 
-The editor picks the MIDI ports for you, and you normally never touch them. They are hidden behind the **gear** button next to Connect: click it to open a small panel with the three menus (**MIDI in**, **MIDI out** and **Mode switch**) and the **Follow mode** checkbox. It floats over the page, so nothing moves; click outside it or press Esc to close it. Hover over a label to see what it is for. If the editor can't find the controller, the panel opens by itself; if they show only "Midi Through", the computer does not see the controller: see [Troubleshooting](#10-troubleshooting).
+The editor picks the MIDI ports for you, and you normally never touch them. They are in the **Settings** window: click the **gear** button next to Connect, and the **Editor & connection** card has the three menus (**MIDI in**, **MIDI out** and **Mode switch**). Hover over a label to see what it is for. If the editor can't find the controller, Settings opens by itself; if the menus show only "Midi Through", the computer does not see the controller: see [Troubleshooting](#10-troubleshooting).
 
 ## 4. Load what is on the controller
 
@@ -98,7 +98,7 @@ Keep that zip somewhere safe. It is your backup: whatever you do later, you can 
   - **Default settings** (grid, next to Clear mode): copies the settings of **Mode 16 [Default]**, the controller's built-in default mode, into this mode, on the mode's own MIDI channel: knobs CC 13–36, faders CC 5–12, buttons CC 37–52, with Mode 16's LED colours and no labels. Mode 11 gets channel 11, mode 3 channel 3, and so on. Handy after clearing a mode, as a starting point. The mode keeps its name; Revert undoes it.
   - **Clear mode** (eraser): sets every control to **Off** (it sends nothing and its LEDs stay dark) and removes all labels. This changes the editor only: click **Send mode** to clear the mode on the controller too. Revert undoes it.
 - **The Controller row (under the title):** the connection, then the controller buttons: **Read all**, **Read slot**, **Send mode**, **Send all** and **Undo send**. Hover over a button for what it does exactly.
-- **Sleep** (moon, next to the gear): dims all the controller's lights, for example when you take a break. The button turns into a sun. Touch any knob, fader or button on the controller, or click the sun, and the lights wake at full brightness (waking by touch works while the editor is open and connected). It also goes to sleep by itself after 5 minutes without a knob, fader or button moving; switch that off in the gear panel (**Sleep after 5 minutes without activity**). The controller keeps this brightness setting even after it is switched off, so wake it here (or set the brightness on the controller itself).
+- **Sleep** (moon, next to the gear): dims all the controller's lights, for example when you take a break. The button turns into a sun. Touch any knob, fader or button on the controller, or click the sun, and the lights wake at the **LED brightness** set in Settings (waking by touch works while the editor is open and connected). It also goes to sleep by itself after 5 minutes without a knob, fader or button moving; switch that off in Settings (**Auto sleep**). The controller keeps this brightness setting even after it is switched off, so wake it here (or set the brightness on the controller itself).
 - **Full screen** (the square-corners button at the right of the Controller row): hides the title bar, the Controller row and the message bar, so the mode list, the controls and the side panel get the whole screen. Only the controls scroll; the mode list and the side panel stay in place. Handy on the Chromebook next to the MPC. Press **Esc**, or the button in the top right corner, to go back.
 
 ## 6. Change a control and send it
@@ -233,9 +233,38 @@ The controller remembers its own values per mode, which may not match your MPC p
 
 Sending values only changes what the controller shows and sends from; it doesn't change your modes. The MPC does not send its values back out, so if you change something on the MPC's own screen, the controller won't follow. Load the project again to send its values once more.
 
-## 9. Follow mode and Mode 16
+## 9. Settings, Follow mode and Mode 16
 
-- **Follow mode** (checkbox behind the **gear** button next to Connect, ticked by default): when ticked, clicking a mode in the editor switches the controller to it, and switching modes on the controller selects the same mode in the editor. Untick it to look through modes in the editor without the controller changing, for example while you're playing.
+The **gear** button next to Connect opens **Settings**: one window, in place of the modes, with everything the controller and the editor are set to. It is there to see at a glance why something might not work, for example a mode that sends nothing to the MPC. Click the gear again, **Back to the modes** or press **Esc** to go back; the selected mode and your edits stay as they are.
+
+Every value is a small button: **click it for the next choice**. Shift-click or right-click goes back one, and the mouse wheel steps through (handy for channels 1–16). A value in **gold** is not the controller's factory default. Hover over a value for what it does and its default.
+
+**Most of these settings live on the controller, and xl3mode can't read or send them** (they are not in the mode data). Settings keeps them as your record of what the controller is set to: change a value here when you change it on the controller. Only three things act straight away:
+
+- **Global MIDI channel**: the channel of every control set to **Global**. The side panel looks those controls up in the MPC project on this channel, shows their live values from it, and sends a project's values on it. (Before, the editor assumed channel 1.)
+- **LED brightness** (1–10): sent to the controller as soon as you change it (or when it next connects). **Wake** comes back to this level.
+- **Follow mode** and **Auto sleep**, the editor's own switches (below).
+
+The cards:
+
+| Card | On the controller | What's in it |
+|---|---|---|
+| **Custom mode routing** | In the mode: hold **Shift**, press **Mode** | One row per mode: **Merge** (On), **Merge filter** (Off or a channel), **Merge out** channel (As input or a channel) and **Output Port** (USB, DIN 1, DIN 2, All). Click a mode number to select that mode. **Copy routing to all 15 modes** gives every mode the selected mode's routing (it asks first). |
+| **Global MIDI & Thru** | Hold **Track ◀** and **Track ▶** for 300 ms | **Global MIDI channel** (1), **MIDI Thru** (Off) |
+| **Controls & feel** | Same | **Encoder response** (Medium), **Fader pickup** (Jump) |
+| **Display & LEDs** | Same | **LED brightness** (8), **Screen brightness** (8), **Display timeout** (3) |
+| **Editor & connection** | – | The MIDI port menus (once connected), **Follow mode**, **Auto sleep** |
+
+The default is in brackets. The controller keeps routing **with the slot**, not with the mode: moving a mode up or down in the editor doesn't take its routing along.
+
+**Warnings.** A warning sign on a routing row, and a box under the table for the selected mode, tell you when a setting gets in the way of the usual setup (controller USB to the editor, controller MIDI Out to the MPC, MPC MIDI Out back to the controller):
+
+- **Output Port DIN 1 or DIN 2**: the controls send nothing over USB, so the editor shows no live values for that mode.
+- **Output Port USB**: nothing goes out of the MIDI sockets, so the MPC gets nothing.
+- **Merge On**: MIDI from the MPC comes back out with the controls; with the MPC connected both ways this can make a MIDI feedback loop.
+- **MIDI Thru On**: DIN Out 2/Thru passes MIDI In straight through, which replaces what the modes send there.
+
+- **Follow mode** (in Settings, **On** by default): when ticked, clicking a mode in the editor switches the controller to it, and switching modes on the controller selects the same mode in the editor. Untick it to look through modes in the editor without the controller changing, for example while you're playing.
 - **Mode 16 [Default]** is the controller's built-in mode. It can't be read, edited or cleared. The editor shows its layout from Novation's user guide (CC 13–52 on channel 16), greyed out, for reference.
 
 ![Mode 16, shown read-only](images/08-mode16.png)

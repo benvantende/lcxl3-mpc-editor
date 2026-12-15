@@ -40,7 +40,7 @@ All messages start with `F0 00 20 29 02 15 05 00`.
 
 ## Not in the mode data
 
-- **Output Port** (USB, DIN 1, DIN 2, All) and the other per-mode settings from the controller's Shift + Mode menu: reading a slot after changing Output Port gave identical bytes. These stay on the controller.
+- **Output Port** (USB, DIN 1, DIN 2, All) and the other per-mode settings from the controller's Shift + Mode menu: reading a slot after changing Output Port gave identical bytes. These stay on the controller. The settings records (below `40`) in 15 slots read back in November 2026 were the same in every slot apart from `00`, `01` and `02` in the second half (`00 03`, `01 1a`, `02 1a` in factory-named slots, zeros in slots written by the editor), which can't hold Merge, Merge filter or Output Port.
 - **Mode 16 [Default]** cannot be read. According to the user guide it sends CC 13–36 (encoders), 5–12 (faders) and 37–52 (buttons) on channel 16.
 
 ## MPC projects
@@ -49,4 +49,4 @@ An MPC `.xpj` file is gzip-compressed JSON. MIDI Learn assignments are in `data.
 
 ## LED brightness (Sleep)
 
-Novation's Launch Control XL 3 programmer's reference guide (version 1.0) lists the global LED brightness as feature control CC 111 (6Fh) on channel 7, sent to the DAW port: `B6 6F <0–127>`, 0 the minimum and 127 the maximum. It is non-volatile: the controller keeps it after a power cycle. Feature controls are enabled in standalone mode with `9F 0B 7F` (disable: `9F 0B 00`). The editor's Sleep button sends `9F 0B 7F` then `B6 6F 00`, and Wake sends `B6 6F 7F`. Confirmed on hardware: not yet.
+Novation's Launch Control XL 3 programmer's reference guide (version 1.0) lists the global LED brightness as feature control CC 111 (6Fh) on channel 7, sent to the DAW port: `B6 6F <0–127>`, 0 the minimum and 127 the maximum. It is non-volatile: the controller keeps it after a power cycle. Feature controls are enabled in standalone mode with `9F 0B 7F` (disable: `9F 0B 00`). The editor's Sleep button sends `9F 0B 7F` then `B6 6F 00`, and Wake sends `B6 6F 7F`. The Settings window's LED brightness (1–10) sends `B6 6F <n × 12.7, rounded>` (10 = 127), and Wake returns to that level. Confirmed on hardware: not yet.

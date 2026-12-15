@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Settings.** The gear next to Connect now opens one Settings window, in place of the modes, with every setting in cards: **Custom mode routing** (Merge, Merge filter, Merge out channel and Output Port for all 15 modes in one table, with **Copy routing to all 15 modes**), **Global MIDI & Thru**, **Controls & feel**, **Display & LEDs**, and **Editor & connection** (the MIDI port menus, Follow mode and Auto sleep, which were in the gear's floating panel). Each value is a small button: click for the next choice, Shift-click or right-click for the one before, the mouse wheel steps through. Gold marks a value that isn't the controller's default. Esc, the gear or **Back to the modes** closes it.
+- Warnings for the rig: a routing row shows a warning sign when its Output Port leaves out USB (no live values in the editor) or the MIDI sockets (nothing reaches the MPC), or when MIDI Thru takes over DIN 2; the selected mode's warnings, and Merge's feedback-loop note, show under the table. MIDI Thru On shows its own warning.
+- The controller's routing and global settings can't be read from or sent to it (they aren't in the mode data), so Settings keeps them as a record. They are saved with the session.
+- **Global MIDI channel:** controls set to Global use it in the side panel (MPC project and Q-Link look-up, live values) and when a project's values are sent. Before, the editor assumed channel 1. The channel menu says "Global (channel n, from Settings)", and the fader behaviour "Use the controller setting" shows the Fader pickup set in Settings.
+- **LED brightness** (1–10) is sent to the controller as feature control CC 111 on the DAW port, straight away or when it next connects. Wake (after Sleep) comes back to this level instead of full brightness. Not yet confirmed on the hardware.
+
 ## 1.4.0 — 2026-12-14
 
 - **Minilogue XD names:** a control that sends a CC on channel 9 shows the Korg Minilogue XD parameter (from Korg's MIDI implementation, for example "Minilogue XD (Ch 9) · Cutoff") under "Minilogue XD (built-in map)". The project's MIDI Learn, Q-Links and OP-Z names come first. Only a name: nothing is sent for it.
