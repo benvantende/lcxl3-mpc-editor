@@ -84,7 +84,7 @@ Keep that zip somewhere safe. It is your backup: whatever you do later, you can 
 
 ## 5. Find your way around
 
-- **Mode Select (left):** the 15 modes. Click one to show it. A small orange dot means it has changes that are not saved yet.
+- **Mode Select (left):** the 15 modes. Click one to show it. A small orange dot means it has changes that are not on the controller and not in a file yet. Sending the mode (when the read-back matches), saving it to a file, or reading it from the controller clears the dot.
 - **The controller (middle):** the 24 knobs, 8 faders and 16 buttons of the selected mode. Under each control:
   - its **label**, the text the controller shows on its screen;
   - what it sends, such as **CC13·CH01**: control change number 13 on MIDI channel 1;

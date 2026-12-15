@@ -941,7 +941,7 @@ function unit(o){ if(o.u==="vol") return o.v<=0?"−∞ dB":(40*Math.log10(o.v)+
 function renderPages(){
   const nav=$("pages"); nav.innerHTML="<h2>Mode Select</h2>";
   pages.forEach((p,i)=>{ const b=document.createElement("button"); b.type="button"; b.setAttribute("aria-current",i===cur);
-    b.innerHTML='<span class="n"></span><span class="t"></span>'+(p.dirty?'<span class="d" title="edited">●</span>':"");
+    b.innerHTML='<span class="n"></span><span class="t"></span>'+(p.dirty?'<span class="d" title="edited: not yet sent to the controller or saved to a file">●</span>':"");
     b.querySelector(".n").textContent=i+1; b.querySelector(".t").textContent=p.name||"(unnamed)";
     if(onDefault) b.setAttribute("aria-current","false");
     b.onclick=()=>{cur=i; onDefault=false; render(); followMode();}; nav.appendChild(b); });
@@ -1111,7 +1111,7 @@ async function readFiles(fl){
   if(!list.length){ say("No mode opened."+skipped,true); return; }
   await place(sortSet(list),skipped,list.length===1?"“"+list[0].name+"”":list.length+" modes");
 }
-async function place(list,skipped,what,at){
+async function place(list,skipped,what,at,clean){
   const n=list.length, one=n===1; if(at==null) at=onDefault?0:cur;
   const start=Math.min(at,15-Math.min(n,15)), cnt=Math.min(n,15), over=n>15?" Only the first 15 were used; the controller holds 15 modes.":"";
   const opts=[];
@@ -1120,7 +1120,7 @@ async function place(list,skipped,what,at){
   opts.push({label:one?"Replace all modes (this one in slot 1, the rest empty)":"Replace all modes"+(n<15?" (slots "+(n+1)+"–15 empty)":""),value:"all",primary:!one&&n>=15},{label:"Cancel",value:null});
   const c=await choose("Where should this go?",what+" replaces modes in the editor. Nothing is sent to the controller until you send it.",opts); if(!c) return;
   onDefault=false;
-  if(c==="some"){ const fs=sortSet(list).slice(0,cnt); fs.forEach((f,k)=>{ const p=mk(f); p.dirty=true; pages[(one?at:start)+k]=p; }); cur=one?at:start; sel=0x10; multi=[]; render();
+  if(c==="some"){ const fs=sortSet(list).slice(0,cnt); fs.forEach((f,k)=>{ const p=mk(f); p.dirty=!clean; pages[(one?at:start)+k]=p; }); cur=one?at:start; sel=0x10; multi=[]; render();
     say((one?"Mode "+(at+1)+" replaced with "+list[0].name:"Modes "+(start+1)+"–"+(start+cnt)+" replaced")+"."+skipped); }
   else { loadSet(list); say("Opened "+Math.min(n,15)+" mode"+(n>1?"s":"")+", replacing the previous set."+(n<15?" Slots "+(n+1)+"–15 are empty.":"")+over+skipped); }
 }
@@ -1376,13 +1376,13 @@ $("bReadAll").onclick=()=>guard(async()=>{
   pages=got; cur=0; sel=0x10; multi=[]; onDefault=false; render(); say(miss.length?ok+" of 15 modes loaded from the controller. No answer for slot "+miss.join(", ")+"; those slots are shown empty.":"All 15 modes loaded from the controller.",miss.length>0); });
 $("bReadOne").onclick=()=>guard(async()=>{
   const s=await choose("Read which slot?","The mode in that controller slot is read into the editor.",[...Array(15)].map((_,i)=>({label:"Slot "+(i+1),value:i+1})).concat([{label:"Cancel",value:null}])); if(!s) return;
-  const p=await readSlot(s); busy=false; await place([{name:s+"-"+p.name+".syx",data:emitSyx(p)}],"","Slot "+s+" (“"+p.name+"”)",s-1); });
+  const p=await readSlot(s); busy=false; await place([{name:s+"-"+p.name+".syx",data:emitSyx(p)}],"","Slot "+s+" (“"+p.name+"”)",s-1,true); });
 $("bSendOne").onclick=()=>guard(async()=>{
   const s=cur+1; if(s>15) throw new Error("the controller has 15 slots; this mode is number "+s);
   const c=await choose("Send to slot "+s+"?","“"+pg().name+"” overwrites slot "+s+" on the controller.",[{label:"Send to slot "+s,value:1,primary:true},{label:"Cancel",value:null}]); if(!c) return;
   say("Checking slot "+s+" …"); const old=await readCopy(s);
-  if(old&&signature(old)===signature(pg())){ say("Slot "+s+" already holds this mode, so nothing was sent."); return; }
-  say("Sending to slot "+s+" …"); const ok=await writeSlot(s,pg());
+  if(old&&signature(old)===signature(pg())){ pg().dirty=false; renderPages(); say("Slot "+s+" already holds this mode, so nothing was sent."); return; }
+  say("Sending to slot "+s+" …"); const ok=await writeSlot(s,pg()); if(ok){ pg().dirty=false; renderPages(); }
   if(old){ lastBackup={when:stamp(),items:[{slot:s,pg:old}]}; storeBackup(); }
   say((ok?"Slot "+s+" written and read back correctly.":"Slot "+s+" was written and acknowledged, but the read-back differs from what was sent. Check the mode on the controller.")+(old?UNDO:" Its old contents could not be read first, so this send can’t be undone."),!ok); });
 $("bSendAll").onclick=()=>guard(async()=>{
@@ -1391,13 +1391,13 @@ $("bSendAll").onclick=()=>guard(async()=>{
   const diff=[], nocopy=[], items=[]; let same=0;
   for(let i=0;i<n;i++){ const sl=i+1; say("Checking slot "+sl+" of "+n+" …");
     const old=await readCopy(sl);
-    if(old&&signature(old)===signature(pages[i])){ same++; continue; }
+    if(old&&signature(old)===signature(pages[i])){ same++; pages[i].dirty=false; continue; }
     say("Sending mode "+sl+" of "+n+" …");
-    try{ if(!(await writeSlot(sl,pages[i]))) diff.push(sl); }
+    try{ if(!(await writeSlot(sl,pages[i]))) diff.push(sl); else pages[i].dirty=false; }
     catch(e){ if(items.length){ lastBackup={when:stamp(),items}; storeBackup(); } throw new Error("slot "+sl+" did not answer, even after a retry. Slots before it are done; the rest was not touched"); }
     if(old) items.push({slot:sl,pg:old}); else nocopy.push(sl);
     await sleep(200); }
-  const sent=n-same;
+  const sent=n-same; renderPages();
   if(items.length){ lastBackup={when:stamp(),items}; storeBackup(); }
   let m=!sent?"The controller already holds all "+n+" modes, so nothing was sent."
     :"Sent "+sent+" mode"+(sent>1?"s":"")+(same?"; "+same+" slot"+(same>1?"s":"")+" already held the same mode":"")+".";

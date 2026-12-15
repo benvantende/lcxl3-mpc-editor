@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **The orange "edited" dot clears when the mode is on the controller.** Sending a mode now clears its dot once the read-back matches, and so does a send that finds the slot already holds the same mode (Send mode and Send all). **Read mode** (one slot) no longer marks the mode it reads as edited; before, such a mode kept its dot even after sending. A failed read-back leaves the dot on.
 - **Global MIDI channel from the controller.** When it connects, the editor asks the controller for its Global MIDI channel (feature control CC 100 on the DAW port) and follows it when it is changed on the controller. Controls set to Global use it in the side panel (MPC project and Q-Link look-up, live values) and when a project's values are sent; before, the editor assumed channel 1. The channel menu says "Global (channel n)". Confirmed on the hardware.
 - **Wake** (after Sleep) comes back to the controller's own LED brightness, read when it connects (CC 111), instead of full brightness.
 - The gear's panel now also has **Auto sleep**, and **Follow mode** and **Auto sleep** are switches you click (On/Off).
