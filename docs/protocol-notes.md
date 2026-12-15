@@ -60,9 +60,9 @@ The programmer's reference guide lists the controller's global settings as featu
 | Screen brightness | 112 (`70`) | 0–127 | level × 12.7 |
 | Display timeout | 113 (`71`) | 0–99 tenths of a second | level × 10 |
 
-How the controller's 1–10 levels map onto these ranges is not in the guide; the editor's mapping is a guess. The guide gives no feature control for the Custom Mode Fader pickup type (only a DAW-mode one, CC 70) and none for the per-mode routing.
+How the controller's 1–10 levels map onto these ranges is not in the guide; the editor's mapping matched the controller's own Settings menu in testing (screen brightness 6, LED brightness 8, display timeout 10). The guide gives no feature control for the Custom Mode Fader pickup type (only a DAW-mode one, CC 70) and none for the per-mode routing. Novation Components (the online editor) has no Output Port setting either and only sends modes; it doesn't read them.
 
-Confirmed on hardware: not yet.
+Confirmed on hardware (December 2026): asking on connect works; the controller answered Global MIDI channel, encoder curve, screen brightness and display timeout, and the values matched its menu.
 
 ## LED brightness (Sleep)
 
