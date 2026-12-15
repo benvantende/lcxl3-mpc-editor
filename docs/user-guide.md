@@ -166,6 +166,21 @@ The controller's USB goes to your computer (for the editor and its power). The M
    Repeat this for every mode you want to use with the MPC.
 3. On the MPC, check in its MIDI preferences that the MIDI input you used is switched on.
 
+**Why All, and not DIN 1.** The Output Port decides which sockets a mode sends from: **USB**, **DIN 1** (the **MIDI Out** socket), **DIN 2** (the **Out 2/Thru** socket) or **All** (all three). With **DIN 1** the MPC still works, but nothing goes over USB, so the editor gets no live values: no value pop-ups or fader pick-up marks, and touching a control doesn't wake the lights after Sleep. It looks as if the controller stopped working while the MPC is in fact getting everything. **All** feeds the MPC and the editor at the same time; the controller has no "USB + DIN 1" choice.
+
+**A second device on Out 2/Thru (for example an OP-Z).** You can control a second device from the same controller by connecting **Out 2/Thru** to its MIDI In:
+
+| Controller socket | Goes to |
+|---|---|
+| USB | The computer running the editor |
+| MIDI Out (DIN 1) | MPC **MIDI In** |
+| MIDI In | MPC **MIDI Out** (optional) |
+| Out 2/Thru (DIN 2) | The second device's MIDI In, for example an OP-Z |
+
+- Set **every** mode to **All**, the MPC modes and the second device's modes alike. Each mode then reaches the MPC, the second device and the editor.
+- Because of that, the **MIDI channel** decides which device reacts. Give the MPC modes channels the second device doesn't listen on, and the second device's modes its own channels (for the OP-Z: its track channels, 5–8 in the editor's built-in OP-Z map). Make sure the MPC has no MIDI Learn on those channels and no MPC track takes MIDI input on "All" channels.
+- Leave **MIDI Thru** off in the controller's settings (hold **Track ◀▶**). With Thru on, Out 2/Thru only passes on what comes in at MIDI In, and the second device no longer gets your controls.
+
 On the MPC, the controller shows up as "MIDI In A" (or B), not by name: a MIDI cable carries no device names. To check that it works, open **MIDI Learn** on the MPC, switch Learn on and move a control on the controller: the MPC should react.
 
 ### 8.2 Teach the MPC what each control does
@@ -254,6 +269,8 @@ Sending values only changes what the controller shows and sends from; it doesn't
 | "The controller did not answer" | Close Novation Components and anything else using the controller, unplug and replug it, click **Rescan**, and try again. |
 | "Read-back differs" after sending | The controller took the mode but it doesn't fully match. Read that slot again (**Read slot**) and compare. |
 | The MPC doesn't react over the MIDI cable | Check the cable goes from **MIDI Out** (not Out 2/Thru) to an MPC **MIDI In**, and set the mode's **Output Port** to **All** on the controller ([8.1](#81-connect-the-controller-to-the-mpc)). |
+| The MPC reacts, but the editor shows no live values | The mode's **Output Port** is set to **DIN 1** or **DIN 2**, so nothing goes over USB. Set it to **All** ([8.1](#81-connect-the-controller-to-the-mpc)). |
+| The OP-Z (or another device on Out 2/Thru) doesn't react | Set the mode's **Output Port** to **All** (or **DIN 2**), switch **MIDI Thru** off in the controller's settings, and check the mode sends on the device's channel ([8.1](#81-connect-the-controller-to-the-mpc)). |
 | My changes are gone after opening the editor on another computer | The editor remembers your modes per browser and computer. Save a zip on one and open it on the other. |
 | Both port menus show the same name, such as "LCXL3 1 LCXL3 1 MIDI In" | Normal on ChromeOS and Linux: both directions of a port share one name. |
 
